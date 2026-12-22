@@ -7296,6 +7296,21 @@ document.addEventListener('pointerup',e=>{
  }
 });
 
+window.iqWallet={
+ getCash(){return Number(game&&game.cash)||0},
+ addCash(n){
+  n=Number(n)||0;
+  if(!game)return 0;
+  if(n!==0){
+   game.cash=Math.max(0,(Number(game.cash)||0)+n);
+   save();
+  }
+  try{header()}catch{}
+  return Number(game.cash)||0;
+ },
+ refresh(){try{header()}catch{}}
+};
+
 })();
 </script>
 
@@ -7550,7 +7565,7 @@ const H3=['have','has','doesn’t have'];
   function defaultState(){
     const stats = {};
     TOPICS.forEach(t => stats[t.id] = {attempts:0, correct:0, streak:{}, mistakes:{}});
-    return {coins:0, streak5:0, bought:[], stats, srs:{}, parentUnlocked:false};
+    return {coins:0, walletSynced:false, streak5:0, bought:[], stats, srs:{}, parentUnlocked:false};
   }
   function loadState(){
     try{
@@ -7559,6 +7574,7 @@ const H3=['have','has','doesn’t have'];
       const s = JSON.parse(raw);
       const d = defaultState();
       d.coins = Number(s.coins)||0;
+      d.walletSynced = Boolean(s.walletSynced);
       d.streak5 = Number(s.streak5)||0;
       d.bought = Array.isArray(s.bought)?s.bought:[];
   d.srs = (s.srs && typeof s.srs==='object') ? s.srs : {};
@@ -7717,8 +7733,39 @@ const H3=['have','has','doesn’t have'];
   ov.id = 'sgOverlay';
   document.body.appendChild(ov);
 
+  function getCoins(){
+    return (window.iqWallet && typeof window.iqWallet.getCash === 'function')
+      ? window.iqWallet.getCash()
+      : (Number(state.coins)||0);
+  }
+  function changeCoins(delta){
+    if(window.iqWallet && typeof window.iqWallet.addCash === 'function'){
+      const total = window.iqWallet.addCash(delta);
+      state.coins = total;
+      saveState();
+      return total;
+    }
+    state.coins = Math.max(0, (Number(state.coins)||0) + (Number(delta)||0));
+    saveState();
+    return state.coins;
+  }
+  function syncWalletOnOpen(){
+    if(!window.iqWallet || typeof window.iqWallet.addCash !== 'function') return;
+    if(!state.walletSynced){
+      const pending = Number(state.coins)||0;
+      if(pending > 0){
+        window.iqWallet.addCash(pending);
+      }
+      state.walletSynced = true;
+      state.coins = getCoins();
+      saveState();
+    } else {
+      state.coins = getCoins();
+    }
+  }
   window.openSecretGardenPrep = function(){
     state = loadState();
+    syncWalletOnOpen();
     view = 'home';
     session = null;
     ov.classList.add('open');
@@ -7726,6 +7773,7 @@ const H3=['have','has','doesn’t have'];
   };
   function closePrep(){
     ov.classList.remove('open');
+    if(window.iqWallet && typeof window.iqWallet.refresh === 'function') window.iqWallet.refresh();
   }
 
   
@@ -7777,8 +7825,7 @@ const H3=['have','has','doesn’t have'];
         ? ((isFirstTry && !usedHint) ? 20 : 10)
         : ((isFirstTry && !usedHint) ? 10 : 5);
       const reward = basePts + bonus15;
-      state.coins += reward;
-      saveState();
+      changeCoins(reward);
       return {reward, bonus15};
     }else{
       state.streak5 = 0;
@@ -7837,7 +7884,7 @@ const H3=['have','has','doesn’t have'];
           </div>
         </div>
         <div class="sgTopRight">
-          <span class="sgCoinPill">🪙 ${state.coins} מטבעות</span>
+          <span class="sgCoinPill">🪙 ${getCoins()} מטבעות</span>
           ${mastered ? '<span class="sgBadgePill">🏅 תג מוכנה למבחן</span>' : ''}
           <button class="sgBtn sgBtnSoft" data-sg="close">חזרה למשחק</button>
         </div>
@@ -8014,12 +8061,12 @@ const H3=['have','has','doesn’t have'];
             <h1>🪴 חנות פליימוביל לגן הסודי</h1>
             <p>המירי את המטבעות שצברת לפריטים מיוחדים לגן שלך! הכול נשמר אוטומטית.</p>
           </div>
-          <div class="sgCoinPill" style="font-size:18px;">🪙 ${state.coins} מטבעות</div>
+          <div class="sgCoinPill" style="font-size:18px;">🪙 ${getCoins()} מטבעות</div>
         </div>
         <div class="sgGrid">
           ${SHOP_ITEMS.map(it => {
             const owned = state.bought.includes(it.id);
-            const can = state.coins >= it.price && !owned;
+            const can = getCoins() >= it.price && !owned;
             return `
               <div class="sgCard" style="text-align:center;align-items:center;">
                 <span class="sgTag sgTagMuted">${escHtml(it.tier)}</span>
@@ -8028,7 +8075,7 @@ const H3=['have','has','doesn’t have'];
                 <div style="font-weight:800;color:#7C5D12;font-size:15px;">🪙 ${it.price} מטבעות</div>
                 ${owned
                   ? '<span class="sgTag sgTagGreen" style="padding:7px 14px;font-size:13.5px;">✓ כבר בגן שלך</span>'
-                  : `<button class="sgBtn ${can?'sgBtnPrimary':''}" data-sg="buy:${it.id}" ${can?'':'disabled'}>${can?'רכישה':'חסרים '+(it.price-state.coins)+' מטבעות'}</button>`
+                  : `<button class="sgBtn ${can?'sgBtnPrimary':''}" data-sg="buy:${it.id}" ${can?'':'disabled'}>${can?'רכישה':'חסרים '+(it.price-getCoins())+' מטבעות'}</button>`
                 }
               </div>
             `;
@@ -8151,7 +8198,7 @@ const H3=['have','has','doesn’t have'];
       const sm = statusMeta(pct, st.attempts);
       lines.push(`${t.name}: ${st.attempts?pct+'%':'טרם התחלת'} (${sm.label}, ${st.attempts} ניסיונות)`);
     });
-    lines.push('', `מטבעות פליימוביל: ${state.coins}`, `פריטים שנרכשו בגן: ${state.bought.length}/${SHOP_ITEMS.length}`, `תג מוכנה למבחן: ${isAllMastered()?'כן!':'עדיין לא'}`);
+    lines.push('', `מטבעות פליימוביל: ${getCoins()}`, `פריטים שנרכשו בגן: ${state.bought.length}/${SHOP_ITEMS.length}`, `תג מוכנה למבחן: ${isAllMastered()?'כן!':'עדיין לא'}`);
     const mis = [];
     TOPICS.forEach(t => Object.entries(state.stats[t.id].mistakes||{}).forEach(([k,c])=>mis.push(`${k} (${t.name}: ${c})`)));
     if(mis.length){ lines.push('', 'פריטים לחיזוק מיידי:', ...mis.map(x=>'- '+x)); }
@@ -8272,10 +8319,9 @@ const H3=['have','has','doesn’t have'];
     if(act.startsWith('buy:')){
       const id = act.slice(4);
       const it = SHOP_ITEMS.find(x => x.id === id);
-      if(it && !state.bought.includes(id) && state.coins >= it.price){
-        state.coins -= it.price;
+      if(it && !state.bought.includes(id) && getCoins() >= it.price){
         state.bought.push(id);
-        saveState();
+        changeCoins(-it.price);
         render();
       }
       return;
@@ -8295,6 +8341,8 @@ const H3=['have','has','doesn’t have'];
     if(act === 'resetConfirm'){
       if(confirm('לאפס את כל ההתקדמות והמטבעות של הכנת המבחן?')){
         state = defaultState();
+        state.walletSynced = true;
+        state.coins = getCoins();
         state.parentUnlocked = true;
         saveState();
         render();
