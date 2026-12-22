@@ -2777,6 +2777,7 @@ const today=()=>{const d=new Date;return [d.getFullYear(),d.getMonth()+1,d.getDa
 const emptyRoom=i=>({count:0,marks:worlds[i].topics.map(()=>0),things:[{uid:0,x:i===6?32:i===3?39:50,y:i===6?66:i===1?80:i===3?76:87,size:1,gear:i===0?['v0','v3']:[]}],active:0,paused:false});
 const fresh=()=>({version:3,trends:{keys:[],days:{},legacy:0},packs:[],name:'הדמות שלי',avatar:model(0,4),cash:30,owned:['v0','v1','v2','v3'],zones:worlds.map((w,i)=>emptyRoom(i)),uid:1,wi:6,daily:{date:today(),done:0},streak:0,skills:{},music:false,recent:[]});
 let game,screen='hub',selected=0,undo=[],shopTab='place',filter='הכול',tryOn=null,draft,round,modal='',muted=false;
+function worldWallet(){return game.wi===7?(game.mathWallet??={cash:0}):game}
 const HP_ROOMS=[
  {id:'all',scene:'hp_castle.webp'},
  {id:'gryffindor',scene:'hp_room_gryffindor.webp',rx:0.362,ry:0.215},
@@ -3009,7 +3010,7 @@ function validate(s){
   a.style='girl';if(a.suit==='classic'&&!a.suitSex)a.suit='girl'
  }
  const int=x=>Number.isSafeInteger(x)&&x>=0;
- if(!s||s.version!==3||!int(s.cash)||typeof s.name!=='string'||!validAvatar(s.avatar)||!int(s.wi)||!worlds[s.wi]||s.zones.length!==7||!s.owned.every(k=>stock[k]?.id===k)||!int(s.uid)||!int(s.daily.done)||!s.skills)throw Error('שמירה לא תקינה');
+ if(!s||s.version!==3||!int(s.cash)||typeof s.name!=='string'||!validAvatar(s.avatar)||!int(s.wi)||!worlds[s.wi]||s.zones.length!==worlds.length||!s.owned.every(k=>stock[k]?.id===k)||!int(s.uid)||!int(s.daily.done)||!s.skills)throw Error('שמירה לא תקינה');
  if(!Array.isArray(s.zones)||!Array.isArray(s.owned)||!Array.isArray(s.recent)||!s.recent.every(x=>typeof x==='string')||!int(s.streak)||typeof s.skills!=='object'||Array.isArray(s.skills))throw Error('נתוני למידה לא תקינים');
  for(const [name,skill] of Object.entries(s.skills)){
   if(!/^[em][0-5]$/.test(name)||!int(skill.independent)||!int(skill.helped)||!int(skill.rank)||skill.rank>2||!Number.isInteger(skill.progress))throw Error('התקדמות לא תקינה')
@@ -3054,6 +3055,7 @@ function validate(s){
  if(s.study) validateStudy(s.study,s.packs);iqValidate(s);validateCoach(s);
 proofCheck(s);
 validateActivity(s);trValidate(s);
+ if(!s.mathWallet||!int(s.mathWallet.cash))s.mathWallet={cash:0};
  return s
 }
 function migrate(s){
@@ -3758,7 +3760,7 @@ function record(r){
  if(earns){zone().marks[a.t]++;zone().count++;day().done++}
  if(earns)game.streak++;
  const streak5=(firstTry&&earns&&game.streak>0&&game.streak%5===0?15:0);if(streak5)toast('🔥 רצף של 5 תשובות נכונות! בונוס +15 מטבעות!');const bonus=(firstTry&&game.streak%3===0?5:0)+streak5+(day().done===15?25:0)+(points()%5===0?20:0);
- r.gain=earns?4+bonus:0;game.cash+=r.gain;r.total+=r.gain;r.won=true;
+ r.gain=earns?4+bonus:0;worldWallet().cash+=r.gain;r.total+=r.gain;r.won=true;
  if(!r.studyOnly)classicLog(r,firstTry?(existingProof===2?'again':'alone'):'withHelp');
  if(r.index===4&&r.type==='check'){
   st.runs.push({g:subjectOf(world()),right:r.right,type:r.type,date:today()});st.runs=st.runs.slice(-60)
@@ -4015,7 +4017,7 @@ function drawPort(c,a=game.avatar){
 }
 function header(){
  bar.innerHTML=(screen==='hub'?'':back())+
- '<div class="flex"></div><span class="wallet">'+cash(game.cash)+score(points())+'</span>'+
+ '<div class="flex"></div><span class="wallet">'+cash(worldWallet().cash)+score(points())+'</span>'+
  btn('saveNow','💾 שמירה','saveBtn','aria-label="שמירת המשחק" title="שמירת המשחק"')+
  btn('profiles','👥 משתמשים','profilesBtn','aria-label="החלפת משתמש ועולמות" title="החלפת משתמש ועולמות"')+
  iconButton('sound',game.music?'music':'mute',game.music?'השתקה':'הפעלת צלילים')+iconButton('parent','graph','מעקב הורים וגיבוי')+
@@ -4416,10 +4418,10 @@ function shop(){
  '<div class="panel shopPanel"><div class="tabs'+(game.wi===0?' castleTabs':'')+'">'+tabs.map(k=>btn('shop:'+k,ico(tabInfo[k][0])+tabInfo[k][1],shopTab===k?'on':'')).join('')+'</div>'+
  chips(cats,filter,'filter')+'<div id="items" class="items">'+list.filter(it=>filter==='הכול'||filter===itemCat(it)||filter===magicFilter&&(it.category||it.pair)).map(v=>{
  let have=owned(v),isOn=a.gear.includes(v.id)&&have;
- return btn('try:'+v.id,imageFor(v.id)+'<strong>'+v.name+'</strong><span>'+(isOn?ico('check')+' על הדמות':have?'שלי':cash(v.cost))+'</span>','product '+(tryOn===v.id?'chosen':'')+(v.cost>game.cash&&!have?' costly':''),'aria-pressed="'+(tryOn===v.id)+'"')
+ return btn('try:'+v.id,imageFor(v.id)+'<strong>'+v.name+'</strong><span>'+(isOn?ico('check')+' על הדמות':have?'שלי':cash(v.cost))+'</span>','product '+(tryOn===v.id?'chosen':'')+(v.cost>worldWallet().cash&&!have?' costly':''),'aria-pressed="'+(tryOn===v.id)+'"')
  }).join('')+'</div></div><div class="display scene'+game.wi+'" style="--back:'+hpBackground()+'">'+
  preview()+'<div class="details"><h2>'+(it?it.name:esc(who(a)))+'</h2><p>'+(it?gear?'לדמות הראשית בכל העולמות':guest?'אפשר להזיז ולהושיב אותה. הלבוש קבוע.':'אפשר לגרור ולסדר בעולם':'בחרי פריט כדי לראות איך הוא נראה')+'</p>'+
- (it?btn('buy',text,'gold stretch'):'')+(it?.pair&&game.wi===0?btn('try:'+it.pair,gear?'לראות כחפץ בחדר':'למדוד על הדמות','clear tiny'):'')+(it&&!owned(it)?btn('goal',(game.cash<it.cost?'חסרים '+(it.cost-game.cash)+' מטבעות · ':'')+(goalItem()?.id===it.id?'למשימות':'זו המטרה שלי'),'clear'):'')+'</div></div></div></section>')
+ (it?btn('buy',text,'gold stretch'):'')+(it?.pair&&game.wi===0?btn('try:'+it.pair,gear?'לראות כחפץ בחדר':'למדוד על הדמות','clear tiny'):'')+(it&&!owned(it)?btn('goal',(worldWallet().cash<it.cost?'חסרים '+(it.cost-worldWallet().cash)+' מטבעות · ':'')+(goalItem()?.id===it.id?'למשימות':'זו המטרה שלי'),'clear'):'')+'</div></div></div></section>')
  const c=$('actor');
  if(it?.category||it?.castle){c.width=760;c.height=1168}
  if(it?.slot==='place')drawProduct(c,it);
@@ -4431,13 +4433,13 @@ function shop(){
 function buy(){
  const it=stock[tryOn]||byId[tryOn];if(!it||it.castle&&game.wi!==0||(it.category&&game.wi!==0&&game.wi!==6&&game.wi!==7))return;
  const charge=owned(it)?0:it.cost;
- if(charge>game.cash)return toast('חסרים '+(charge-game.cash)+' מטבעות. אפשר להרוויח עוד במשימות.');
+ if(charge>worldWallet().cash)return toast('חסרים '+(charge-worldWallet().cash)+' מטבעות. אפשר להרוויח עוד במשימות.');
  if(it.slot==='place'&&owned(it)){
   const t=things().find(o=>o.item===it.id)||zone().packed?.find(o=>o.item===it.id);
   if(t){if(!obj(t.uid)){zone().packed.splice(zone().packed.indexOf(t),1);if(it.id==='c40')things().unshift(t);else things().push(t)}
    selected=t.uid;save();go('room');return}
  }
- let a=obj(0);undo=[];game.cash-=charge;if(goalItem()?.id===it.id)delete study().goals[game.wi];
+ let a=obj(0);undo=[];worldWallet().cash-=charge;if(goalItem()?.id===it.id)delete study().goals[game.wi];
  if(it.slot!=='guest'&&!owned(it)){
   game.owned.push(it.id);
   if(it.pair&&!game.owned.includes(it.pair))game.owned.push(it.pair)
@@ -4520,7 +4522,7 @@ const focusTopics=(g,t)=>curriculum[g][t].map((label,k)=>({label,k,v:progressAt(
 const goalItem=()=>{let id=study().goals[game.wi];return stock[id]||byId[id]};
 function goalBand(){
  let it=goalItem();if(!it)return '';
- let more=it.cost-game.cash;
+ let more=it.cost-worldWallet().cash;
  return btn('visitGoal',imageFor(it.id)+'<span>המטרה שלי · '+it.name+'<small>'+(more>0?'עוד '+more+' מטבעות':'אפשר לקנות עכשיו')+'</small></span>'+ico('left'),'myGoal')
 }
 let selectedLesson=0,selectedLevel=-1,selectedPart=-1;
@@ -4722,7 +4724,7 @@ function room(){
  if(!obj(selected))selected=zone().active;
  const z=zone(),w=world(),hero=active();
  page('<section class="play wide'+(sceneFit[w.id]?' panorama':'')+((w.id===6||w.id===7)&&hpRoomId()!=='all'?' coralBig':'')+'"><div class="roomhead"><div><h1>'+(WORLD_ROOMS[w.id]&&hpRoomId()!=='all'?worldRoomLabel(w.id,hpRoomId()):w.name)+'</h1><span>'+w.group+' · '+z.count+' כוכבים'+(roomItemLimit()?' · חפצים בחדר: '+countRoomItems(hpRoomId())+'/'+roomItemLimit():'')+'</span></div>'+
- '<div class="actions">'+((w.id===6||w.id===7)?'<button type="button" class="sgPrepBtn" data-sg-open="1">🌿 הכנה למבחן באנגלית</button>':btn('levels',ico('map')+(w.tests?' מבחנים':' משימות'),'gold'))+btn('shop:place',ico('bag')+((w.id===6||w.id===7)?' חפצים ודמויות':' חנות'),'blue')+btn('shop:guest',ico('people')+' דמויות','soft')+btn('dress',ico('shirt')+' הלבשה','soft')+'</div></div>'+
+ '<div class="actions">'+(w.id===7?'<button type="button" class="sgPrepBtn" data-math-open="1">❄️ מתמטיקה, לא מה שחשבתי</button>':w.id===6?'<button type="button" class="sgPrepBtn" data-sg-open="1">🌿 הכנה למבחן באנגלית</button>':btn('levels',ico('map')+(w.tests?' מבחנים':' משימות'),'gold'))+btn('shop:place',ico('bag')+((w.id===6||w.id===7)?' חפצים ודמויות':' חנות'),'blue')+btn('shop:guest',ico('people')+' דמויות','soft')+btn('dress',ico('shirt')+' הלבשה','soft')+'</div></div>'+
  '<div class="worldFrame" id="worldFrame"><div class="scene scene'+w.id+'" id="ground" dir="ltr" style="background-image:'+hpBackground()+'">'+
  (sceneFit[w.id]?'<canvas class="scenery" aria-hidden="true"></canvas>':'')+
  (WORLD_ROOMS[game.wi]&&hpRoomId()==='all'?WORLD_ROOMS[game.wi].filter(r=>r.id!=='all').map(r=>'<button type="button" class="hpPin" data-hp="'+r.id+'" data-go="hpRoom:'+r.id+'" style="left:'+(r.rx*100)+'%;top:'+(r.ry*100)+'%" aria-label="'+worldRoomLabel(game.wi,r.id)+'" title="'+worldRoomLabel(game.wi,r.id)+'">'+hpPlusSvg+'</button>').join(''):'')+
@@ -4846,7 +4848,7 @@ function roomAction(k,i){
  else if(k==='lock'){if(o&&o.uid!==0){remember();o.locked=!o.locked;popSfx(o.locked?320:540,0.05);toast(o.locked?'🔒 החפץ נעול במקום':'🔓 החפץ משוחרר');save();room();return}}
  else if(k==='stamp'){if(o&&!character(o)&&o.item){stampItem=(stampItem===o.item?null:o.item);popSfx(580,0.05);room();toast(stampItem?'מצב הנחה ברצף פעיל — לחצי על הרקע להנחה, Esc ליציאה':'מצב הנחה ברצף כובה');return}}
  else if(k==='duplicate'){if(o&&o.uid!==0&&!character(o)){
-  const lim=roomItemLimit();if(lim&&countRoomItems(hpRoomId())>=lim)return toast('הגעת למגבלת החפצים בחדר הזה ('+lim+' חפצים)');const it=stock[o.item];const cost=it?.cost||0;if(game.cash<cost)return toast('חסרים מטבעות לשכפול ('+cost+')');remember();const nw={...copy(o),uid:game.uid++,locked:false,x:between(o.x+4,4,96),y:between(o.y+2,10,98)};game.cash-=cost;things().push(nw);selected=nw.uid;popSfx(660,0.06);save();room();toast('שוכפל ✓'+(cost?' (-'+cost+')':''));return}else{return toast('אפשר לשכפל חפצים שאינם דמות ראשית')}}
+  const lim=roomItemLimit();if(lim&&countRoomItems(hpRoomId())>=lim)return toast('הגעת למגבלת החפצים בחדר הזה ('+lim+' חפצים)');const it=stock[o.item];const cost=it?.cost||0;if(worldWallet().cash<cost)return toast('חסרים מטבעות לשכפול ('+cost+')');remember();const nw={...copy(o),uid:game.uid++,locked:false,x:between(o.x+4,4,96),y:between(o.y+2,10,98)};worldWallet().cash-=cost;things().push(nw);selected=nw.uid;popSfx(660,0.06);save();room();toast('שוכפל ✓'+(cost?' (-'+cost+')':''));return}else{return toast('אפשר לשכפל חפצים שאינם דמות ראשית')}}
  else if(k==='clearRoom'){
   const rem=things().filter(x=>x.uid!==0);
   if(!rem.length)return toast('החדר כבר ריק');
@@ -4854,7 +4856,7 @@ function roomAction(k,i){
   remember();
   let refund=0;
   for(const x of rem){refund+=(character(x)?(byId[x.guest]?.cost||0):(stock[x.item]?.cost||0));}
-  game.cash+=refund;
+  worldWallet().cash+=refund;
   const hero=things().find(x=>x.uid===0);
   const z=zone();
   if(WORLD_ROOMS[game.wi]&&z.hpRoom&&z.hpRoom!=='all'){z.subRooms[z.hpRoom]=hero?[hero]:[];}
@@ -4882,7 +4884,7 @@ function roomAction(k,i){
     return;
    }
    case 'pack':if(!o.uid)return;passengers(o).forEach(leave);delete o.seat;(zone().packed??=[]).push(o);things().splice(things().indexOf(o),1);selected=zone().active=0;break;
-   case 'trash':if(o.locked){toast('🔒 החפץ נעול — לחצי על המנעול כדי לשחרר');break;}{if(!o||!o.uid)return;const it=character(o)?byId[o.guest]:stock[o.item];const refund=it?.cost||0;passengers(o).forEach(leave);delete o.seat;const idx=things().indexOf(o);if(idx>=0)things().splice(idx,1);if(!character(o)&&o.item){const oi=game.owned.indexOf(o.item);if(oi>=0)game.owned.splice(oi,1);}if(refund>0)game.cash+=refund;selected=zone().active=0;save();room();toast(refund>0?'נזרק לפח · הוחזרו '+refund+' מטבעות לארנק!':'נזרק לפח');return;}
+   case 'trash':if(o.locked){toast('🔒 החפץ נעול — לחצי על המנעול כדי לשחרר');break;}{if(!o||!o.uid)return;const it=character(o)?byId[o.guest]:stock[o.item];const refund=it?.cost||0;passengers(o).forEach(leave);delete o.seat;const idx=things().indexOf(o);if(idx>=0)things().splice(idx,1);if(!character(o)&&o.item){const oi=game.owned.indexOf(o.item);if(oi>=0)game.owned.splice(oi,1);}if(refund>0)worldWallet().cash+=refund;selected=zone().active=0;save();room();toast(refund>0?'נזרק לפח · הוחזרו '+refund+' מטבעות לארנק!':'נזרק לפח');return;}
    case 'restore':{dismiss();let arr=zone().packed,index=arr.findIndex(t=>t.uid===i);if(index<0)return;let t=arr.splice(index,1)[0];things().push(t);selected=i;if(character(t))zone().active=i;break}
    default:undo.pop();return
   }
@@ -5156,7 +5158,7 @@ function islandCommit(r){
 
   if(earn){zone().count++;day().done++;r.gain+=4;if(day().done===15)r.gain+=25}
  }
- game.cash+=r.gain;
+ worldWallet().cash+=r.gain;
  coachRun(r); archiveRun(r.p,run);
  r.result=run;save();if(r.gain)celebrate();islePlay()
 }
@@ -6041,7 +6043,7 @@ function iqCommit(x){
  if(x.reward){
   day().done++;const z=game.zones[subjectOf(world())===u.g?r.w:iqPlaces[u.g][0]];
   z.marks[u.t]++;z.count++;
-  r.cash+=4;game.cash+=4;chime()
+  r.cash+=4;worldWallet().cash+=4;chime()
  }
  if((!unassisted&&!guided)&&p.kind!=='repeat'&&r.index+2<r.plan.length&&r.plan.length<13){
   let at=r.index+2;
@@ -7304,10 +7306,10 @@ document.addEventListener('pointerup',e=>{
   const py=((e.clientY-rect.top)/rect.height)*100;
   const it=stock[stampItem];if(!it)return;
   const cost=it.cost||0;
-  if(game.cash<cost){toast('חסרים מטבעות להנחה נוספת ('+cost+')');stampItem=null;room();return;}
+  if(worldWallet().cash<cost){toast('חסרים מטבעות להנחה נוספת ('+cost+')');stampItem=null;room();return;}
   remember();
   const nw={uid:game.uid++,item:stampItem,x:between(px,3,97),y:between(py,8,99),size:1,turn:0,rot:0,flip:false,rotMode:'floor'};
-  game.cash-=cost;things().push(nw);selected=nw.uid;popSfx(640,0.05,'sine',0.05);save();room();return;
+  worldWallet().cash-=cost;things().push(nw);selected=nw.uid;popSfx(640,0.05,'sine',0.05);save();room();return;
  }
  if(selected!==-1){
   selected=-1;
@@ -7318,16 +7320,17 @@ document.addEventListener('pointerup',e=>{
 });
 
 window.iqWallet={
- getCash(){return Number(game&&game.cash)||0},
+ profileId(){return activeProfileId},
+ getCash(){return Number(game&&worldWallet().cash)||0},
  addCash(n){
   n=Number(n)||0;
   if(!game)return 0;
   if(n!==0){
-   game.cash=Math.max(0,(Number(game.cash)||0)+n);
+   worldWallet().cash=Math.max(0,(Number(worldWallet().cash)||0)+n);
    save();
   }
   try{header()}catch{}
-  return Number(game.cash)||0;
+  return Number(worldWallet().cash)||0;
  },
  refresh(){try{header()}catch{}}
 };
@@ -8718,6 +8721,45 @@ const H3=['have','has','doesn’t have'];
       submitAuth();
     }
   });
+})();
+</script>
+
+<style>
+#mathIce{position:fixed;inset:0;z-index:99999;background:linear-gradient(150deg,#102b49,#175b70,#342b66);color:#fff;overflow:auto;direction:rtl;font-family:inherit;padding:24px;display:none}#mathIce.open{display:block}#mathIce .miwrap{max-width:900px;margin:auto}#mathIce .micard{background:#f5fbff;color:#18354d;border-radius:24px;padding:24px;margin:18px 0;box-shadow:0 12px 36px #071b3b55}#mathIce button{border:0;border-radius:14px;padding:12px 18px;background:#d9edf6;color:#173c57;font:inherit;cursor:pointer;margin:5px}#mathIce button.primary{background:#176b83;color:white}#mathIce input{font:inherit;font-size:24px;padding:12px;border:2px solid #9bc9df;border-radius:12px;max-width:100%;direction:ltr}#mathIce .mihead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}#mathIce .miquestion{font-size:clamp(26px,5vw,46px);text-align:center;direction:ltr;margin:24px 0;white-space:pre-line}#mathIce .migrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}#mathIce .mibar{height:12px;background:#c5dce8;border-radius:20px;overflow:hidden}#mathIce .mibar i{display:block;height:100%;background:#39a69a}#mathIce .mivis{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;margin:16px}#mathIce .mivis i{width:24px;height:24px;border:1px solid #83a9c0;border-radius:4px}#mathIce .mivis i.on{background:#459dc1}#mathIce small{display:block;margin:8px 0}#mathIce button:focus-visible{outline:3px solid #e7a53a}
+</style>
+<script id="mathIceJS">
+(()=>{'use strict';
+const root=document.createElement('section');root.id='mathIce';root.setAttribute('role','dialog');root.setAttribute('aria-label','מתמטיקה, לא מה שחשבתי');document.body.append(root);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), gcd=(a,b)=>b?gcd(b,a%b):a, frac=(a,b)=>a/gcd(a,b)+'/'+b/gcd(a,b);
+const topics=[
+['natural','מספרים טבעיים','כפל הוא קבוצות שוות. אפשר לפרק מספר לעשרות ויחידות.',l=>{let a=rnd(3,9)*(l+1),b=rnd(2,9);return [a+' × '+b,a*b,'פרקי את '+a+' לחלקים נוחים והכפילי כל חלק.',a+' כפול '+b+' שווה '+a*b]}],
+['division','חילוק ושארית','בחילוק מחלקים לקבוצות שוות. השארית קטנה מהמחלק.',l=>{let b=l>1?rnd(10,19):rnd(2,9),a=b*rnd(3,12)+rnd(0,b-1);return [a+' ÷ '+b,Math.floor(a/b)+' R '+a%b,'מצאי את הכפולה הגדולה ביותר של '+b+' שאינה עוברת את '+a+'.','מנה '+Math.floor(a/b)+' ושארית '+a%b+' (כתבי למשל 4 R 2)']}],
+['order','סדר פעולות','סוגריים תחילה, אחר כך כפל וחילוק, ואז חיבור וחיסור.',l=>{let a=rnd(2,9),b=rnd(2,9),c=rnd(2,9);return [l?'('+a+' + '+b+') × '+c:a+' + '+b+' × '+c,l?(a+b)*c:a+b*c,'איזו פעולה קודמת?','חשבי קודם '+(l?'את הסוגריים':'את הכפל')]}],
+['factors','כפולות ומחלקים','מחלק הוא מספר שמחלק ללא שארית.',l=>{let a=rnd(2,9),b=rnd(2,9);return ['GCD('+a+', '+b+')',gcd(a,b),'כתבי את המחלקים של שני המספרים.','המחלק המשותף הגדול ביותר הוא '+gcd(a,b)]}],
+['fraction','שברים','המכנה אומר לכמה חלקים שווים חילקנו; המונה כמה לקחנו.',l=>{let b=rnd(3,9),a=rnd(1,b-1),c=rnd(1,b-1),d=l?b*2:b;return [a+'/'+b+' + '+c+'/'+d,frac(a*(d/b)+c,d),'הפכי את החלקים לאותו גודל.','במכנה '+d+' מחברים '+a*(d/b)+' ו־'+c+' חלקים.',[a,b]]}],
+['mixed','מספרים מעורבים','מספר מעורב כולל שלמים וחלק משלם.',l=>{let b=rnd(2,9),a=rnd(1,b-1),n=rnd(1,3+l);return [n+' '+a+'/'+b+' = ? / '+b,n*b+a,'כל שלם מכיל '+b+' חלקים.','יש '+n*b+' חלקים בשלמים ועוד '+a]}],
+['decimal','מספרים עשרוניים','עשירית היא חלק אחד מעשרה. מאית היא חלק אחד ממאה.',l=>{let a=rnd(1,9),b=rnd(1,9),d=l?100:10;return [(a/d).toFixed(l?2:1)+' + '+(b/d).toFixed(l?2:1),(a+b)/d,'חברי חלקים מאותו סוג, כמו עשיריות לעשיריות.','יש '+(a+b)+' חלקים מתוך '+d,[a,d]]}],
+['percent','אחוזים','אחוז פירושו חלק מתוך מאה. 50% הם חצי, 25% הם רבע.',l=>{let p=[50,25,10,20,15][rnd(0,l?4:2)],n=rnd(1,10)*20;return [p+'% × '+n,n*p/100,'מצאי חצי, רבע או 10% לפי הצורך.','אפשר לפרק את האחוז לחלקים מוכרים. התוצאה '+n*p/100,[p,100]]}],
+['geometry','גיאומטריה','שטח מלבן הוא מספר המשבצות בתוכו. היקף הוא אורך המסגרת.',l=>{let a=rnd(2,12),b=rnd(2,12);return [(l?'היקף':'שטח')+' מלבן\n'+a+' × '+b,l?2*(a+b):a*b,l?'חברי את ארבע הצלעות.':'כמה משבצות בכל שורה וכמה שורות?',l?'פעמיים סכום הצלעות.':'אורך כפול רוחב.']}],
+['measure','מידות','במטר אחד יש 100 סנטימטרים. בשעה יש 60 דקות.',l=>{let a=rnd(2,9);return [l?a+' שעות = ? דקות':a+' מטר = ? ס״מ',a*(l?60:100),'הכפילי במספר היחידות הקטנות בכל יחידה גדולה.','התוצאה '+a*(l?60:100)]}],
+['word','בעיות מילוליות','קודם מזהים מה מבקשים, אחר כך בוחרים פעולה.',l=>{let a=rnd(2,9),b=rnd(3,9),c=l?rnd(1,5):0;return ['בכל תיבה '+a+' גבישים. יש '+b+' תיבות.'+(c?' נתנו '+c+' גבישים.':'')+'\nכמה נשארו?',a*b-c,'מצאי קודם את מספר הגבישים בכל התיבות יחד.','כפל'+(c?' ואז חיסור':'')+' נותן '+(a*b-c)]}],
+['patterns','אתגרי חשיבה','חפשי מה משתנה בין איברים עוקבים.',l=>{let a=rnd(1,10),b=rnd(2,8);return [[a,a+b,a+2*b,a+3*b,'?'].join(', '),a+4*b,'חשבי את ההפרש בין שני איברים סמוכים.','בכל צעד מוסיפים '+b]}]
+];
+let key,state,t,q,help,mode,msg,done,exam,examResults,priorFocus;const day=()=>new Date().toLocaleDateString('en-CA');
+function load(){key='islandquest_math_iceland_v1_'+(window.iqWallet.profileId()||'default');try{state=JSON.parse(localStorage.getItem(key))||{}}catch{state={}}state.skills??={};state.history??=[];if(state.day!==day()){state.day=day();state.daily=0}state.daily??=0;}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{msg='לא ניתן לשמור כרגע בדפדפן.'}}
+const stat=id=>state.skills[id]??={attempts:0,alone:0,helped:0,streak:0,level:0,due:0,seen:false,dates:[]};
+function base(content){root.innerHTML='<div class="miwrap"><div class="mihead"><div><h1>❄️ מתמטיקה, לא מה שחשבתי</h1><small>ארץ הקרח והזוהר · המורה הפרטי שלי</small></div><div>🪙 '+window.iqWallet.getCash()+' <button data-mi="close">חזרה לעולם</button></div></div><div class="mibar"><i style="width:'+Math.min(100,state.daily/10*100)+'%"></i></div><small>מסע יומי · '+Math.min(10,state.daily)+' מתוך 10 צעדים</small>'+content+'</div>'}
+function home(){mode='home';let sorted=[...topics].sort((a,b)=>(stat(a[0]).due||0)-(stat(b[0]).due||0));base('<div class="micard"><h2>שלום! מה נרצה לגלות היום?</h2><p>נבחר אתגר, נלמד יחד אם צריך, ואז תנסי בעצמך. אין שעון ואין קנס על טעויות.</p><button class="primary" data-mi="topic:'+sorted[0][0]+'">המלצת המורה: '+sorted[0][1]+'</button><button data-mi="exam">סימולציה · 20 שאלות</button><button data-mi="parent">מעקב למידה</button></div><div class="migrid">'+topics.map(x=>'<div class="micard"><h3>'+x[1]+'</h3><small>'+(!stat(x[0]).seen?'טרם נלמד':stat(x[0]).alone+' הצלחות עצמאיות')+'</small><button data-mi="topic:'+x[0]+'">כניסה</button></div>').join('')+'</div>')}
+function start(id){t=topics.find(x=>x[0]===id);exam=false;help=0;done=false;msg='';if(!stat(id).seen){mode='teach';base('<div class="micard"><h2>נכיר את הרעיון: '+t[1]+'</h2><p>'+t[2]+'</p><button class="primary" data-mi="guided">ננסה יחד</button><button data-mi="new">אני כבר מכירה, אנסה לבד</button></div>')}else next()}
+function next(guided=false){mode='practice';q=t[3](Math.min(2,stat(t[0]).level));help=guided?1:0;done=false;msg=guided?t[2]:'';render()}
+function visual(){if(!q[4])return '';let [a,b]=q[4];return '<div class="mivis" aria-label="'+a+' מתוך '+b+' חלקים">'+Array.from({length:b},(_,i)=>'<i class="'+(i<a?'on':'')+'"></i>').join('')+'</div>'}
+function render(){base('<div class="micard"><small>'+t[1]+(exam?' · שאלה '+(examResults.length+1)+' מתוך 20':'')+'</small><div class="miquestion">'+q[0]+'</div>'+(help?visual():'')+'<p aria-live="polite">'+msg+'</p>'+(done?'<button class="primary" data-mi="next">אתגר הבא</button><button data-mi="home">סיום / בחירה אחרת</button>':'<form id="miForm"><input id="miAnswer" autocomplete="off" aria-label="התשובה שלי" placeholder="התשובה שלי" required><button class="primary" type="submit">בדיקה</button></form>'+(!exam?'<button data-mi="hint">רמז קטן</button><button data-mi="explain">תסבירי אחרת</button><button data-mi="example">נפתור יחד</button>':'')+'<button data-mi="home">הפסקה</button>')+'</div>')}
+function correct(v,a){v=v.trim().replace(/,/g,'.');if(typeof a==='number')return v!==''&&Number(v)===a;if(a.includes('/')){let m=v.match(/^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);let [n,d]=a.split('/').map(Number);return m?+m[3]>0&&((+m[1]||0)*+m[3]+ +m[2])*d===n*+m[3]:v!==''&&Math.abs(Number(v)-n/d)<1e-10}return v.toUpperCase().replace(/\s+/g,'')===a.replace(/\s+/g,'')}
+function answer(v){if(done)return;let ok=correct(v,q[1]),st=stat(t[0]);if(exam){examResults.push({topic:t[1],ok});if(examResults.length===20){base('<div class="micard"><h2>סיכום סימולציה</h2><p>'+examResults.filter(x=>x.ok).length+' מתוך 20</p>'+examResults.map((x,i)=>'<small>'+(i+1)+'. '+x.topic+' · '+(x.ok?'נכון':'לחיזוק')+'</small>').join('')+'<button data-mi="home">חזרה</button></div>');state.history.push({date:day(),exam:examResults});save();return}t=topics[examResults.length%topics.length];next();return}st.seen=true;st.attempts++;if(ok){done=true;state.daily++;if(help){st.helped++;st.streak=0}else{st.alone++;st.streak++;if(st.streak>=3){st.level=Math.min(2,st.level+1);st.streak=0}}st.due=Date.now()+86400000*(help?1:Math.min(14,1+st.alone));st.dates.push({date:day(),alone:!help});window.iqWallet.addCash(help?2:4);msg=help?'הצלחת בעזרת דרך חדשה! עכשיו ננסה תרגיל דומה עם פחות עזרה.':'פתרת בעצמך! הרווחת 4 מטבעות.';if(state.daily===10)msg+=' השלמת את המסע היומי! אפשר לסיים או להמשיך.'}else{st.streak=0;help++;msg=help===1?'נבדוק רק את הצעד הראשון: '+q[2]:t[2]+' '+q[2];if(help>=3)msg+=' '+q[3]}state.history.push({date:day(),skill:t[0],ok,help});save();render()}
+root.addEventListener('submit',e=>{if(e.target.id==='miForm'){e.preventDefault();answer(root.querySelector('#miAnswer').value)}});
+root.addEventListener('click',e=>{let a=e.target.closest('[data-mi]')?.dataset.mi;if(!a)return;if(a==='close'){save();root.classList.remove('open');window.iqWallet.refresh();priorFocus?.focus();return}if(a==='home'){exam=false;home()}else if(a.startsWith('topic:'))start(a.split(':')[1]);else if(a==='guided')next(true);else if(a==='new'||a==='next')next();else if(a==='hint'||a==='explain'||a==='example'){help++;msg=a==='hint'?q[2]:a==='explain'?t[2]+' '+q[2]:q[3];render()}else if(a==='exam'){exam=true;examResults=[];t=topics[0];next()}else if(a==='parent'){base('<div class="micard"><h2>מעקב למידה</h2>'+topics.map(x=>{let z=stat(x[0]);return '<h3>'+x[1]+'</h3><small>ניסיונות '+z.attempts+' · עצמאיות '+z.alone+' · בעזרת תמיכה '+z.helped+' · רמה '+(z.level+1)+'</small>'}).join('')+'<button data-mi="home">חזרה</button></div>')}});
+document.addEventListener('click',e=>{let b=e.target.closest('[data-math-open]');if(b){e.preventDefault();priorFocus=b;load();root.classList.add('open');home();root.querySelector('button')?.focus()}},true);
 })();
 </script>
 
