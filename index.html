@@ -4429,7 +4429,7 @@ function shop(){
  const opt=app.querySelector('.chips .on');if(opt)opt.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 function buy(){
- const it=stock[tryOn]||byId[tryOn];if(!it||it.castle&&game.wi!==0||(it.category&&game.wi!==0&&game.wi!==6))return;
+ const it=stock[tryOn]||byId[tryOn];if(!it||it.castle&&game.wi!==0||(it.category&&game.wi!==0&&game.wi!==6&&game.wi!==7))return;
  const charge=owned(it)?0:it.cost;
  if(charge>game.cash)return toast('חסרים '+(charge-game.cash)+' מטבעות. אפשר להרוויח עוד במשימות.');
  if(it.slot==='place'&&owned(it)){
