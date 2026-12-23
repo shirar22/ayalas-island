@@ -10620,4 +10620,460 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
   }
 </style>
 
+
+<style id="mmwJarHomeCSS">
+  /* Refined, calm, glassmorphic Home Screen with right-side 14-marble Magic Jar */
+  body[data-screen="home"] #offline {
+    font-size: 12.5px !important;
+    padding: 5px 14px !important;
+    background: rgba(255, 224, 138, 0.16) !important;
+    color: #ffe8a3 !important;
+    border-bottom: 1px solid rgba(255, 224, 138, 0.28) !important;
+    backdrop-filter: blur(8px) !important;
+  }
+  body[data-screen="home"] #bar {
+    backdrop-filter: blur(12px) !important;
+    background: rgba(14, 18, 52, 0.72) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  }
+  .home {
+    max-width: 1080px !important;
+    margin: 0 auto !important;
+    padding: clamp(18px, 3.2vh, 34px) 18px 34px !important;
+  }
+  .home .profStrip {
+    opacity: 0.88 !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    backdrop-filter: blur(10px) !important;
+  }
+  .mmw-home-stage {
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: clamp(20px, 3vw, 34px);
+    align-items: center;
+    margin: 14px auto 22px;
+    max-width: 1020px;
+  }
+  .mmw-home-stage .doors {
+    max-width: none !important;
+    margin: 0 !important;
+    gap: clamp(16px, 2.2vw, 26px) !important;
+  }
+  .mmw-jar-panel {
+    background: linear-gradient(165deg, rgba(255, 255, 255, 0.13) 0%, rgba(16, 26, 68, 0.52) 100%);
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    border-radius: 28px;
+    padding: 18px 16px 16px;
+    text-align: center;
+    color: #f4f7ff;
+    box-shadow: 0 18px 42px rgba(4, 8, 30, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(14px);
+    position: relative;
+  }
+  .mmw-jar-title {
+    font-size: 19px;
+    font-weight: 800;
+    color: #ffe39a;
+    margin: 0 0 2px;
+    text-shadow: 0 2px 10px rgba(255, 210, 100, 0.28);
+  }
+  .mmw-jar-sub {
+    font-size: 12.5px;
+    color: #d6e4ff;
+    margin: 0 0 10px;
+    opacity: 0.92;
+  }
+  .mmw-jar-svg-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 2px auto 8px;
+    position: relative;
+  }
+  .mmw-jar-svg {
+    width: 158px;
+    height: 192px;
+    filter: drop-shadow(0 10px 22px rgba(10, 18, 52, 0.5));
+  }
+  .mmw-marble {
+    transition: transform .35s ease, opacity .35s ease;
+    transform-origin: center;
+  }
+  @keyframes mmwSparkle {
+    0%, 100% { opacity: 0.35; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.2); }
+  }
+  .mmw-jar-spark {
+    animation: mmwSparkle 2.4s ease-in-out infinite;
+    transform-origin: center;
+  }
+  .mmw-jar-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(10, 16, 44, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .mmw-jar-meta {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: #b9cbf0;
+  }
+  .mmw-jar-claim {
+    margin-top: 10px;
+    width: 100%;
+    border: 0;
+    border-radius: 14px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #231904;
+    background: linear-gradient(135deg, #ffe999, #f7b731);
+    box-shadow: 0 6px 20px rgba(247, 183, 49, 0.48);
+    cursor: pointer;
+    animation: mmwPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes mmwPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+  }
+  /* Celebratory 100-coin modal */
+  #mmwJarModal {
+    position: fixed; inset: 0; z-index: 99992;
+    background: rgba(8, 14, 38, 0.78);
+    backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center;
+    padding: 18px; direction: rtl;
+  }
+  #mmwJarModal.open { display: flex; }
+  .mmw-jm-card {
+    background: linear-gradient(165deg, #1b2861 0%, #10183c 100%);
+    border: 2px solid rgba(255, 224, 138, 0.6);
+    border-radius: 26px;
+    padding: 26px 24px;
+    max-width: 460px; width: 100%;
+    text-align: center; color: #f6f9ff;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58), 0 0 40px rgba(255, 214, 102, 0.25);
+    position: relative; overflow: hidden;
+  }
+  .mmw-jm-card h2 { margin: 4px 0 8px; color: #ffe591; font-size: 26px; }
+  .mmw-jm-card p { margin: 0 0 16px; color: #dce8ff; line-height: 1.55; }
+  .mmw-jm-choices { display: flex; flex-direction: column; gap: 9px; }
+  .mmw-jm-btn {
+    border: 1.5px solid rgba(255, 255, 255, 0.24);
+    border-radius: 14px; padding: 11px 16px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+    transition: transform .15s, background .15s, border-color .15s;
+  }
+  .mmw-jm-btn:hover { transform: translateY(-1px); border-color: #ffe39a; background: rgba(255, 227, 154, 0.18); }
+  .mmw-jm-btn.gold { background: linear-gradient(135deg, #ffe999, #f7b731); color: #241902; border-color: #ffe999; }
+  .mmw-confetti {
+    position: absolute; width: 10px; height: 10px; border-radius: 50%;
+    pointer-events: none; animation: mmwDrop 1.6s ease-out forwards;
+  }
+  @keyframes mmwDrop {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(220px) scale(0.4); }
+  }
+  @media (max-width: 820px) {
+    .mmw-home-stage {
+      grid-template-columns: 1fr;
+      max-width: 520px;
+    }
+    .mmw-jar-panel { order: 2; }
+    .mmw-home-stage .doors { order: 1; }
+  }
+</style>
+
+
+<script id="mmwMagicJarJS">
+(() => {
+  'use strict';
+  const JAR_CAPACITY = 14;
+  const JAR_REWARD = 100;
+
+  // Marble slot coordinates inside the 158x192 SVG jar (bottom to top, 14 slots)
+  const SLOTS = [
+    [52, 160], [79, 160], [106, 160],
+    [64, 138], [94, 138],
+    [48, 118], [79, 117], [110, 118],
+    [62, 96],  [96, 96],
+    [50, 76],  [79, 75],  [108, 76],
+    [79, 55],
+  ];
+  const PALETTE = {
+    math:    ['#6ee7ff', '#1d8fd6'],
+    english: ['#ffb3c6', '#e0527c'],
+    gold:    ['#fff0a6', '#e59a12'],
+    violet:  ['#d8b4fe', '#7e22ce'],
+  };
+
+  function getProfileId() {
+    try { return (window.iqWallet && window.iqWallet.profileId()) || 'default'; } catch { return 'default'; }
+  }
+  function jarKey() {
+    return 'islandquest_jar_v1_' + getProfileId();
+  }
+  function loadJar() {
+    try {
+      const raw = localStorage.getItem(jarKey());
+      if (raw) {
+        const d = JSON.parse(raw);
+        d.marbles = Array.isArray(d.marbles) ? d.marbles : [];
+        d.seen = d.seen && typeof d.seen === 'object' ? d.seen : {};
+        d.claimedJars = Number(d.claimedJars || 0);
+        return d;
+      }
+    } catch {}
+    return { schemaVersion: 1, marbles: [], seen: {}, claimedJars: 0 };
+  }
+  function saveJar(j) {
+    try { localStorage.setItem(jarKey(), JSON.stringify(j)); } catch {}
+  }
+
+  function addMarbleOnce(j, txId, kind) {
+    if (!txId || j.seen[txId]) return false;
+    j.seen[txId] = true;
+    j.marbles.push({ id: txId, kind: kind || 'math', at: Date.now() });
+    return true;
+  }
+
+  // Sync real learning milestones into marbles (idempotent — zero double counting!)
+  function syncMarblesFromProgress() {
+    const pid = getProfileId();
+    const j = loadJar();
+    let changed = false;
+
+    // 1. Math v2 progress: distinct active days + mastered skills
+    try {
+      const rawMath = localStorage.getItem('islandquest_math_iceland_v2_' + pid)
+        || localStorage.getItem('islandquest_math_iceland_v1_' + pid);
+      if (rawMath) {
+        const m = JSON.parse(rawMath);
+        const days = new Set();
+        const atts = Array.isArray(m.attempts) ? m.attempts : (Array.isArray(m.history) ? m.history : []);
+        atts.forEach(a => { if (a && a.date) days.add(a.date); });
+        days.forEach(d => {
+          if (addMarbleOnce(j, 'math_day_' + d, 'math')) changed = true;
+        });
+        if (m.skills && typeof m.skills === 'object') {
+          Object.entries(m.skills).forEach(([skId, sk]) => {
+            if (sk && sk.status === 'mastered') {
+              if (addMarbleOnce(j, 'math_master_' + skId, 'gold')) changed = true;
+            }
+          });
+        }
+      }
+    } catch {}
+
+    // 2. English study progress (read-only!)
+    try {
+      const rawEng = localStorage.getItem('sg_prep_ayala_v1');
+      if (rawEng) {
+        const e = JSON.parse(rawEng);
+        if (e && e.streak && e.lastDay) {
+          if (addMarbleOnce(j, 'eng_day_' + e.lastDay, 'english')) changed = true;
+        }
+        if (Array.isArray(e?.history)) {
+          e.history.forEach(h => {
+            if (h && h.date) {
+              if (addMarbleOnce(j, 'eng_day_' + h.date, 'english')) changed = true;
+            }
+          });
+        }
+      }
+    } catch {}
+
+    if (changed) saveJar(j);
+    return j;
+  }
+
+  function renderJarSvg(marbles) {
+    const shown = marbles.slice(0, JAR_CAPACITY);
+    const grads = Object.entries(PALETTE).map(([k, [c1, c2]]) =>
+      `<radialGradient id="mmwMg_${k}" cx="35%" cy="30%" r="70%">
+         <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+         <stop offset="28%" stop-color="${c1}"/>
+         <stop offset="100%" stop-color="${c2}"/>
+       </radialGradient>`
+    ).join('');
+
+    const balls = shown.map((m, i) => {
+      const [cx, cy] = SLOTS[i] || [79, 120];
+      const fill = PALETTE[m.kind] ? `url(#mmwMg_${m.kind})` : 'url(#mmwMg_violet)';
+      return `<g class="mmw-marble">
+        <circle cx="${cx}" cy="${cy}" r="12.5" fill="${fill}" stroke="rgba(255,255,255,0.45)" stroke-width="1"/>
+        <ellipse cx="${cx - 4}" cy="${cy - 4.5}" rx="3.4" ry="2" fill="rgba(255,255,255,0.72)"/>
+      </g>`;
+    }).join('');
+
+    const sparks = shown.length > 0 ? `
+      <path class="mmw-jar-spark" d="M22 66 L25 73 L32 76 L25 79 L22 86 L19 79 L12 76 L19 73 Z" fill="#ffe799"/>
+      <path class="mmw-jar-spark" style="animation-delay:.9s" d="M136 96 L138 101 L143 103 L138 105 L136 110 L134 105 L129 103 L134 101 Z" fill="#9df3ff"/>
+    ` : '';
+
+    return `<svg class="mmw-jar-svg" viewBox="0 0 158 192" aria-label="צנצנת התקדמות עם ${shown.length} מתוך ${JAR_CAPACITY} גולות">
+      <defs>
+        ${grads}
+        <linearGradient id="mmwGlass" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="rgba(255,255,255,0.34)"/>
+          <stop offset="18%" stop-color="rgba(255,255,255,0.08)"/>
+          <stop offset="82%" stop-color="rgba(180,220,255,0.07)"/>
+          <stop offset="100%" stop-color="rgba(255,255,255,0.28)"/>
+        </linearGradient>
+        <linearGradient id="mmwCork" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#c9935a"/>
+          <stop offset="50%" stop-color="#e3b178"/>
+          <stop offset="100%" stop-color="#a8723e"/>
+        </linearGradient>
+      </defs>
+      ${sparks}
+      <!-- Cork lid -->
+      <rect x="52" y="10" width="54" height="19" rx="5" fill="url(#mmwCork)" stroke="#8b5a2b" stroke-width="1.5"/>
+      <!-- Jar rim & neck -->
+      <rect x="46" y="27" width="66" height="10" rx="5" fill="rgba(230,245,255,0.42)" stroke="rgba(255,255,255,0.65)" stroke-width="1.4"/>
+      <!-- Jar body -->
+      <path d="M54 37 C54 46, 30 50, 30 72 L30 158 C30 174, 44 180, 79 180 C114 180, 128 174, 128 158 L128 72 C128 50, 104 46, 104 37 Z"
+            fill="url(#mmwGlass)" stroke="rgba(255,255,255,0.62)" stroke-width="2.2"/>
+      ${balls}
+      <!-- Glass shine -->
+      <path d="M44 68 C44 58, 52 54, 56 52 L54 156 C48 154, 44 148, 44 140 Z" fill="rgba(255,255,255,0.16)"/>
+    </svg>`;
+  }
+
+  // Celebratory 100-coin modal
+  let modal = null;
+  function ensureModal() {
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'mmwJarModal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-label', 'הצנצנת התמלאה! מתנה של 100 מטבעות');
+    document.body.appendChild(modal);
+    return modal;
+  }
+
+  function burstConfetti(parent) {
+    const colors = ['#ffe799', '#6ee7ff', '#ffb3c6', '#c084fc', '#86efac'];
+    for (let i = 0; i < 20; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'mmw-confetti';
+      dot.style.left = (8 + Math.random() * 84) + '%';
+      dot.style.top = (Math.random() * 35) + '%';
+      dot.style.background = colors[i % colors.length];
+      dot.style.animationDelay = (Math.random() * 0.35) + 's';
+      parent.appendChild(dot);
+      setTimeout(() => dot.remove(), 2000);
+    }
+  }
+
+  function grantJarCoins(target) {
+    const j = loadJar();
+    if (j.marbles.length < JAR_CAPACITY) return;
+    const rewardTx = 'jar_claimed_' + (j.claimedJars + 1);
+    if (j.seen[rewardTx]) return;
+    j.seen[rewardTx] = true;
+    j.claimedJars++;
+    j.marbles = j.marbles.slice(JAR_CAPACITY);
+    saveJar(j);
+
+    try {
+      const g = window.game;
+      if (g) {
+        g.mathWallet = g.mathWallet || { cash: 0 };
+        if (target === 'math') {
+          g.mathWallet.cash = Number(g.mathWallet.cash || 0) + JAR_REWARD;
+        } else if (target === 'english') {
+          g.cash = Number(g.cash || 0) + JAR_REWARD;
+        } else {
+          g.mathWallet.cash = Number(g.mathWallet.cash || 0) + 50;
+          g.cash = Number(g.cash || 0) + 50;
+        }
+      }
+      if (typeof window.save === 'function') window.save(false);
+      if (window.iqWallet && typeof window.iqWallet.refresh === 'function') window.iqWallet.refresh();
+    } catch {}
+
+    if (modal) modal.classList.remove('open');
+    mountJarOnHome(true);
+  }
+
+  function openRewardModal() {
+    const m = ensureModal();
+    m.innerHTML = `<div class="mmw-jm-card">
+      <div style="font-size:44px;line-height:1">✨🎉✨</div>
+      <h2>הצנצנת התמלאה!</h2>
+      <p>אספת ${JAR_CAPACITY} גולות של למידה אמיתית! מגיעה לך מתנה של <strong>${JAR_REWARD} מטבעות</strong>. באיזה עולם תרצי לקבל אותן?</p>
+      <div class="mmw-jm-choices">
+        <button type="button" class="mmw-jm-btn gold" data-mmw-jar-give="split">50 למתמטיקה + 50 לאנגלית</button>
+        <button type="button" class="mmw-jm-btn" data-mmw-jar-give="math">100 מטבעות לארץ הקרח (מתמטיקה)</button>
+        <button type="button" class="mmw-jm-btn" data-mmw-jar-give="english">100 מטבעות לבית האלמוגים (אנגלית)</button>
+      </div>
+    </div>`;
+    m.classList.add('open');
+    burstConfetti(m.querySelector('.mmw-jm-card'));
+    m.querySelectorAll('[data-mmw-jar-give]').forEach(btn => {
+      btn.onclick = () => grantJarCoins(btn.dataset.mmwJarGive);
+    });
+  }
+
+  function mountJarOnHome(forceRefresh = false) {
+    const home = document.querySelector('#app .home');
+    if (!home) return;
+    const doors = home.querySelector('.doors');
+    if (!doors) return;
+
+    let stage = home.querySelector('.mmw-home-stage');
+    if (!stage) {
+      stage = document.createElement('div');
+      stage.className = 'mmw-home-stage';
+      doors.parentNode.insertBefore(stage, doors);
+      stage.appendChild(doors);
+    }
+
+    let panel = stage.querySelector('#mmwJarPanel');
+    if (!panel) {
+      panel = document.createElement('aside');
+      panel.id = 'mmwJarPanel';
+      panel.className = 'mmw-jar-panel';
+      stage.insertBefore(panel, doors); // First in RTL = RIGHT side!
+      forceRefresh = true;
+    }
+
+    if (forceRefresh) {
+      const j = syncMarblesFromProgress();
+      const count = Math.min(JAR_CAPACITY, j.marbles.length);
+      const isFull = j.marbles.length >= JAR_CAPACITY;
+      panel.innerHTML = `
+        <h3 class="mmw-jar-title">צנצנת ההתקדמות</h3>
+        <p class="mmw-jar-sub">כל יום שלומדים מוסיף גולה ✨</p>
+        <div class="mmw-jar-svg-wrap">${renderJarSvg(j.marbles)}</div>
+        <div class="mmw-jar-pill">${count} / ${JAR_CAPACITY} גולות</div>
+        ${j.claimedJars > 0 ? `<div class="mmw-jar-meta">צנצנות שהושלמו: ${j.claimedJars}</div>` : '<div class="mmw-jar-meta">ב־14 גולות מקבלים 100 מטבעות!</div>'}
+        ${isFull ? `<button type="button" class="mmw-jar-claim" id="mmwJarClaimBtn">🎁 הצנצנת מלאה! +100 מטבעות</button>` : ''}
+      `;
+      const claimBtn = panel.querySelector('#mmwJarClaimBtn');
+      if (claimBtn) claimBtn.onclick = openRewardModal;
+    }
+  }
+
+  // Watch #app re-renders so the jar appears seamlessly on the home screen
+  const appEl = document.getElementById('app');
+  if (appEl) {
+    const obs = new MutationObserver(() => mountJarOnHome(false));
+    obs.observe(appEl, { childList: true, subtree: true });
+  }
+  mountJarOnHome(true);
+  setInterval(() => mountJarOnHome(true), 6000);
+})();
+</script>
+
 </body></html>
