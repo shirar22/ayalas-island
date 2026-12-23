@@ -11076,4 +11076,35 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
 })();
 </script>
 
+
+<style id="mmwAuroraSkyCSS">
+  /* Magical twilight aurora sky + soft starlight glow matching the mockup */
+  #sky {
+    background:
+      radial-gradient(ellipse 68% 42% at 50% 8%, rgba(168, 126, 255, 0.28) 0%, transparent 68%),
+      radial-gradient(ellipse 52% 36% at 18% 24%, rgba(62, 224, 210, 0.18) 0%, transparent 70%),
+      radial-gradient(ellipse 46% 32% at 84% 18%, rgba(255, 206, 120, 0.20) 0%, transparent 68%),
+      radial-gradient(ellipse 75% 45% at 50% 96%, rgba(86, 62, 180, 0.26) 0%, transparent 72%),
+      linear-gradient(180deg, #10153d 0%, #191d4f 48%, #131842 100%) !important;
+  }
+  /* Soften the #offline bar across the board (never a loud yellow stripe!) */
+  #offline {
+    font-size: 12px !important;
+    padding: 5px 14px !important;
+    background: rgba(255, 224, 138, 0.14) !important;
+    color: #ffe8a8 !important;
+    border-bottom: 1px solid rgba(255, 224, 138, 0.22) !important;
+    backdrop-filter: blur(8px) !important;
+    font-weight: 600 !important;
+  }
+  /* Extra magical glow on the jar panel */
+  .mmw-jar-panel {
+    background:
+      radial-gradient(circle at 50% 42%, rgba(110, 231, 255, 0.14) 0%, transparent 62%),
+      linear-gradient(165deg, rgba(255, 255, 255, 0.16) 0%, rgba(18, 28, 76, 0.56) 100%) !important;
+    border-color: rgba(255, 234, 170, 0.34) !important;
+    box-shadow: 0 20px 46px rgba(4, 8, 32, 0.5), 0 0 32px rgba(145, 195, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  }
+</style>
+
 </body></html>
