@@ -8767,4 +8767,1857 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
 })();
 </script>
 
+
+<style id="mmwMathCSS">
+  #mmwMathOverlay {
+    position: fixed; inset: 0; z-index: 99985;
+    background: linear-gradient(160deg, #0d243a 0%, #163d5c 60%, #102a42 100%);
+    color: #102a42; display: none; overflow-y: auto;
+    padding: 18px; direction: rtl; font-family: inherit;
+  }
+  #mmwMathOverlay.open { display: block; }
+  .mmw-wrap { max-width: 980px; margin: 0 auto; }
+  .mmw-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #f0f8ff; flex-wrap: wrap; margin-bottom: 10px; }
+  .mmw-head h1 { margin: 0; font-size: 24px; }
+  .mmw-head small { opacity: .88; }
+  .mmw-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .mmw-coin { background: rgba(255,255,255,.16); padding: 6px 12px; border-radius: 999px; font-weight: 800; color: #ffe69a; }
+  .mmw-journey { margin-bottom: 14px; color: #d6ecff; }
+  .mmw-jbar { height: 10px; background: rgba(255,255,255,.18); border-radius: 999px; overflow: hidden; margin-bottom: 4px; }
+  .mmw-jbar i { display: block; height: 100%; background: linear-gradient(90deg, #56ccf2, #8ff7c8); transition: width .35s ease; }
+  .mmw-card { background: linear-gradient(170deg, #ffffff 0%, #f1f8fe 100%); border-radius: 20px; padding: 20px 22px; box-shadow: 0 14px 40px rgba(4,16,28,.28); margin-bottom: 14px; }
+  .mmw-card h2 { margin: 0 0 6px; color: #0f3a5c; font-size: 22px; }
+  .mmw-card h3 { margin: 0 0 10px; color: #16486f; font-size: 16px; }
+  .mmw-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0; }
+  .mmw-mode { background: #fff; border: 2px solid #c9e1f5; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; text-align: center; transition: transform .15s, border-color .15s; }
+  .mmw-mode:hover { transform: translateY(-2px); border-color: #1d6fa5; }
+  .mmw-mode.lily { border-color: #6bb5e8; background: linear-gradient(180deg, #fff 0%, #ebf7ff 100%); }
+  .mmw-micon { font-size: 36px; line-height: 1; }
+  .mmw-lily-avatar { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; border: 3px solid #2b7bba; }
+  .mmw-lily-sm { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; border: 2px solid #2b7bba; flex-shrink: 0; }
+  .mmw-spark { font-size: 34px; color: #2b7bba; width: 50px; text-align: center; flex-shrink: 0; }
+  .mmw-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .mmw-top-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .mmw-btn { background: #1d6fa5; color: #fff; border: 0; border-radius: 12px; padding: 9px 15px; font: inherit; font-weight: 700; cursor: pointer; }
+  .mmw-btn.primary { background: linear-gradient(135deg, #1d6fa5, #2b94c7); }
+  .mmw-btn.ghost { background: rgba(18,48,74,.1); color: #12304a; }
+  .mmw-head .mmw-btn.ghost { background: rgba(255,255,255,.16); color: #fff; }
+  .mmw-btn.sm { padding: 4px 10px; font-size: 13px; margin-top: 6px; }
+  .mmw-domains { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+  .mmw-skills { display: flex; flex-direction: column; gap: 6px; }
+  .mmw-skill { background: #fff; border: 1.5px solid #d5e6f5; border-radius: 12px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; text-align: right; font: inherit; }
+  .mmw-skill small { color: #547087; font-size: 12px; }
+  .mmw-skill.mastered { border-color: #46b57f; background: #effcf5; }
+  .mmw-skill.independent { border-color: #4aa3d8; background: #eef7fd; }
+  .mmw-prompt { font-size: 18px; font-weight: 600; margin: 8px 0 4px; color: #102a42; }
+  .mmw-expr { font-size: 32px; font-weight: 800; direction: ltr; text-align: center; background: #f0f7fd; border-radius: 14px; padding: 14px; margin: 10px 0; color: #0b2d4a; letter-spacing: .5px; }
+  .mmw-teacher, .mmw-teacher-head { display: flex; gap: 12px; align-items: flex-start; background: #eef7fe; border: 1.5px solid #cde4f7; border-radius: 14px; padding: 12px 14px; margin: 12px 0; }
+  .mmw-teacher p { margin: 4px 0 0; line-height: 1.55; }
+  .mmw-notice { background: #fff8e6; border: 1.5px solid #f0ce7c; border-radius: 12px; padding: 10px 14px; margin: 10px 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .mmw-form { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .mmw-form input { flex: 1; min-width: 180px; padding: 10px 14px; border: 2px solid #b9d5eb; border-radius: 12px; font: inherit; font-size: 17px; }
+  .mmw-help-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .mmw-chip { background: #e8f2fa; color: #123e63; border: 1px solid #c3dcef; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  .mmw-vbox { background: #fff; border: 1.5px solid #cde2f2; border-radius: 14px; padding: 14px; margin: 10px 0; text-align: center; }
+  .mmw-frow { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+  .mmw-flbl { width: 52px; font-weight: 700; direction: ltr; font-size: 13px; }
+  .mmw-fbar { flex: 1; display: flex; height: 26px; border: 2px solid #1d6fa5; border-radius: 8px; overflow: hidden; }
+  .mmw-fseg { flex: 1; border-left: 1px solid #8ebee0; background: #f2f8fc; }
+  .mmw-fseg:last-child { border-left: 0; }
+  .mmw-fseg.on { background: #4ea5db; }
+  .mmw-grid100 { display: grid; grid-template-columns: repeat(10, 22px); gap: 2px; justify-content: center; margin: 0 auto 8px; }
+  .mmw-gcell { width: 22px; height: 22px; border: 1px solid #b9d3e8; background: #f4f9fd; padding: 0; cursor: pointer; border-radius: 3px; }
+  .mmw-gcell.on { background: #2d8bc9; border-color: #1c6596; }
+  .mmw-rgrid { display: inline-grid; gap: 2px; background: #d4e8f7; padding: 4px; border-radius: 8px; }
+  .mmw-rgrid.perim { border: 4px solid #e07a1d; }
+  .mmw-rcell { width: 24px; height: 24px; background: #4ea5db; border-radius: 3px; }
+  .mmw-rgrid.perim .mmw-rcell { background: #e8f4fc; }
+  .mmw-groups { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .mmw-grp { background: #d8ecf9; border: 2px solid #2b7bba; border-radius: 10px; padding: 8px 12px; font-weight: 800; }
+  .mmw-grp.hl { background: #64b6e8; color: #fff; }
+  .mmw-grp.rem { background: #fff3d6; border-color: #d9971e; }
+  .mmw-angle-svg { width: 180px; height: 110px; }
+  .mmw-ltr { direction: ltr; font-family: ui-monospace, Menlo, monospace; }
+  .mmw-vert { display: inline-block; text-align: right; font-size: 24px; font-weight: 700; }
+  .mmw-vline { border-top: 3px solid #12304a; margin-top: 4px; padding-top: 4px; }
+  .mmw-pv span { display: inline-block; padding: 8px 14px; margin: 0 3px; background: #e6f2fb; border-radius: 8px; font-size: 24px; font-weight: 800; }
+  .mmw-vcap { display: block; margin-top: 6px; color: #47627a; }
+  .mmw-list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+  .mmw-li { display: flex; justify-content: space-between; padding: 8px 12px; border-radius: 10px; background: #f2f8fc; }
+  .mmw-li.ok { background: #eafaf1; }
+  .mmw-li.fix { background: #fff6e5; }
+  .mmw-table-wrap { overflow-x: auto; }
+  .mmw-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .mmw-table th, .mmw-table td { border-bottom: 1px solid #d8e7f3; padding: 8px 6px; text-align: right; }
+</style>
+
+<script id="iceMathEngineJS">
+/* My Magic World — Deterministic Math & Adaptive Mastery Engine (v1.0)
+ * Strictly separates deterministic math, validation, mastery, spaced repetition,
+ * and idempotent rewards from any AI free-text explanation layer.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.IceMathEngine = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const SCHEMA_VERSION = 2;
+  const REVIEW_INTERVALS_DAYS = [1, 3, 7, 14, 30];
+
+  const DEFAULT_SETTINGS = {
+    masteryMinIndependent: 8,
+    masteryMinAccuracy: 0.9,
+    masteryMinTypes: 3,
+    masteryMinSessions: 2,
+    requireReducedFractionsDefault: false,
+    examLength: 20,
+    reduceMotion: false,
+    soundMuted: false,
+    taughtInClass: {}, // skillId -> boolean (parent override)
+  };
+
+  // ---------- Exact integer & rational helpers ----------
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const gcd = (a, b) => {
+    a = Math.abs(Math.round(a));
+    b = Math.abs(Math.round(b));
+    while (b) { const t = b; b = a % b; a = t; }
+    return a || 1;
+  };
+  const lcm = (a, b) => Math.abs(a * b) / gcd(a, b);
+  const reduceFrac = (n, d) => {
+    if (d === 0) throw new Error('DIVISION_BY_ZERO');
+    if (d < 0) { n = -n; d = -d; }
+    const g = gcd(n, d);
+    return { n: n / g, d: d / g };
+  };
+  const fmtFrac = (n, d) => {
+    const r = reduceFrac(n, d);
+    return r.d === 1 ? String(r.n) : `${r.n}/${r.d}`;
+  };
+  const fmtDec = (intVal, scale) => {
+    const neg = intVal < 0;
+    const abs = Math.abs(intVal);
+    const whole = Math.floor(abs / scale);
+    const rem = abs % scale;
+    const digits = String(scale).length - 1;
+    const fracStr = String(rem).padStart(digits, '0').replace(/0+$/, '');
+    const out = fracStr ? `${whole}.${fracStr}` : String(whole);
+    return neg ? `-${out}` : out;
+  };
+  const parseExactDecimal = (s) => {
+    const m = String(s).trim().replace(',', '.').match(/^(-?)(\d+)(?:\.(\d+))?$/);
+    if (!m) return null;
+    const sign = m[1] === '-' ? -1 : 1;
+    const whole = BigInt(m[2]);
+    const frac = m[3] || '';
+    const scale = 10n ** BigInt(frac.length);
+    const num = sign * Number(whole * scale + BigInt(frac || '0'));
+    return reduceFrac(num, Number(scale));
+  };
+  const parseFractionInput = (raw) => {
+    const s = String(raw || '').trim().replace(/,/g, '.');
+    if (!s) return null;
+    // Mixed number: e.g. "1 1/2"
+    let m = s.match(/^(-?\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+    if (m) {
+      const w = Number(m[1]), n = Number(m[2]), d = Number(m[3]);
+      if (d <= 0) return null;
+      const sign = w < 0 ? -1 : 1;
+      return { rawNum: w * d + sign * n, rawDen: d, ...reduceFrac(w * d + sign * n, d), isMixed: true };
+    }
+    // Simple fraction: e.g. "6/8"
+    m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+    if (m) {
+      const n = Number(m[1]), d = Number(m[2]);
+      if (d <= 0) return null;
+      return { rawNum: n, rawDen: d, ...reduceFrac(n, d), isMixed: false };
+    }
+    // Decimal or integer
+    const dec = parseExactDecimal(s);
+    if (dec) return { rawNum: dec.n, rawDen: dec.d, ...dec, isMixed: false };
+    return null;
+  };
+
+  // ---------- 11 Curriculum Domains (Sections 7.1–7.11) ----------
+  const DOMAINS = [
+    { id: 'natural', title: 'מספרים טבעיים ופעולות', section: '7.1' },
+    { id: 'number_theory', title: 'תורת המספרים', section: '7.2' },
+    { id: 'fractions', title: 'שברים פשוטים', section: '7.3' },
+    { id: 'mixed', title: 'מספרים מעורבים ושברים מדומים', section: '7.4' },
+    { id: 'decimals', title: 'מספרים עשרוניים', section: '7.5' },
+    { id: 'percents', title: 'אחוזים', section: '7.6' },
+    { id: 'geometry', title: 'גיאומטריה', section: '7.7' },
+    { id: 'measures', title: 'מידות', section: '7.8' },
+    { id: 'word', title: 'בעיות מילוליות וריכוז', section: '7.9' },
+    { id: 'gifted', title: 'הרחבת מחוננים', section: '7.10' },
+    { id: 'grade6', title: 'מעבר לכיתה ו׳', section: '7.11' },
+  ];
+
+  // ---------- Skill Graph (28 skills across all 11 domains) ----------
+  const SKILLS = [
+    // 7.1 Natural numbers
+    { id: 'nat_place_value', domain: 'natural', title: 'ערך המקום ומספרים גדולים', tier: 'core', prereqs: [], intro: 'כל ספרה מקבלת את הערך שלה לפי המיקום שלה: יחידות, עשרות, מאות, אלפים.' },
+    { id: 'nat_mul', domain: 'natural', title: 'כפל חד־ודו־ספרתי', tier: 'core', prereqs: ['nat_place_value'], intro: 'אפשר לפרק מספר לעשרות ויחידות, להכפיל כל חלק בנפרד ולחבר.' },
+    { id: 'nat_long_div', domain: 'natural', title: 'חילוק ארוך ושארית', tier: 'core', prereqs: ['nat_mul'], intro: 'בחילוק מחלקים לקבוצות שוות. השארית היא מה שנשאר והיא תמיד קטנה מהמחלק.' },
+    { id: 'nat_order', domain: 'natural', title: 'סדר פעולות וסוגריים', tier: 'core', prereqs: ['nat_mul'], intro: 'קודם סוגריים, אחר כך כפל וחילוק (משמאל לימין), ורק בסוף חיבור וחיסור.' },
+    { id: 'nat_missing', domain: 'natural', title: 'מספר חסר ופעולות הפוכות', tier: 'core', prereqs: ['nat_order'], intro: 'כדי למצוא מספר חסר משתמשים בפעולה ההפוכה.' },
+    // 7.2 Number theory
+    { id: 'nt_primes', domain: 'number_theory', title: 'ראשוני, פריק וסימני התחלקות', tier: 'core', prereqs: ['nat_mul'], intro: 'מספר ראשוני מתחלק רק ב־1 ובעצמו (מעל 1). סימני התחלקות עוזרים לבדוק מהר.' },
+    { id: 'nt_factors', domain: 'number_theory', title: 'כפולות, מחלקים, GCD ו־LCM', tier: 'core', prereqs: ['nt_primes'], intro: 'GCD הוא המחלק המשותף הגדול ביותר; LCM הוא הכפולה המשותפת הקטנה ביותר.' },
+    { id: 'nt_patterns', domain: 'number_theory', title: 'סדרות וחוקיות', tier: 'gifted', prereqs: ['nat_mul'], intro: 'מחפשים מה משתנה בין שני איברים סמוכים ובודקים אם הכלל עובד על כל הסדרה.' },
+    // 7.3 Fractions
+    { id: 'frac_meaning', domain: 'fractions', title: 'משמעות שבר וחלק משלם', tier: 'core', prereqs: ['nat_long_div'], intro: 'המכנה אומר לכמה חלקים שווים חילקנו את השלם; המונה אומר כמה חלקים לקחנו.' },
+    { id: 'frac_equiv', domain: 'fractions', title: 'שברים שקולים, הרחבה וצמצום', tier: 'core', prereqs: ['frac_meaning'], intro: 'כפל או חילוק של המונה והמכנה באותו מספר נותן שבר שווה באותו גודל.' },
+    { id: 'frac_compare', domain: 'fractions', title: 'השוואת שברים וציר מספרים', tier: 'core', prereqs: ['frac_equiv'], intro: 'כדי להשוות שברים במכנים שונים, מביאים אותם למכנה משותף או נעזרים בחצי.' },
+    { id: 'frac_add_sub', domain: 'fractions', title: 'חיבור וחיסור שברים', tier: 'core', prereqs: ['frac_equiv'], intro: 'מחברים ומחסרים רק חלקים מאותו גודל — כלומר עם אותו מכנה.' },
+    { id: 'frac_of_qty', domain: 'fractions', title: 'שבר מכמות', tier: 'core', prereqs: ['frac_meaning', 'nat_long_div'], intro: 'קודם מחלקים את הכמות במכנה (גודל חלק אחד), ואז מכפילים במונה.' },
+    // 7.4 Mixed numbers
+    { id: 'mixed_convert', domain: 'mixed', title: 'שבר מדומה ↔ מספר מעורב', tier: 'core', prereqs: ['frac_meaning'], intro: 'בכל שלם יש מכנה חלקים. מחלקים מונה במכנה כדי למצוא כמה שלמים וכמה נשאר.' },
+    { id: 'mixed_add_sub', domain: 'mixed', title: 'חיבור וחיסור מספרים מעורבים', tier: 'core', prereqs: ['mixed_convert', 'frac_add_sub'], intro: 'מחברים שלמים לחוד ושברים לחוד; אם יש יותר משלם אחד בשברים, מעבירים לשלמים.' },
+    // 7.5 Decimals (explicitly teaches tenths -> hundredths / 0.15!)
+    { id: 'dec_tenths', domain: 'decimals', title: 'עשיריות וערך המקום (0.1)', tier: 'core', prereqs: ['frac_meaning'], intro: '0.1 היא עשירית אחת — כלומר 1 חלקי 10. הנקודה מפרידה בין השלמים לחלקים.' },
+    { id: 'dec_hundredths', domain: 'decimals', title: 'מאיות ברשת 100 (0.01 ו־0.15)', tier: 'core', prereqs: ['dec_tenths'], intro: '0.01 היא מאית אחת (משבצת אחת מתוך 100). לכן 0.15 הן 15 מאיות — עשירית אחת ועוד 5 מאיות.' },
+    { id: 'dec_add_sub', domain: 'decimals', title: 'חיבור וחיסור עשרוניים (יישור נקודות)', tier: 'core', prereqs: ['dec_hundredths'], intro: 'מיישרים את הנקודות זו מתחת לזו: עשיריות מתחת לעשיריות, מאיות מתחת למאיות.' },
+    // 7.6 Percents (NO decimals required first!)
+    { id: 'pct_grid', domain: 'percents', title: 'אחוז ברשת 100 (25%, 50%, 75%)', tier: 'core', prereqs: ['frac_meaning'], intro: 'אחוז פירושו "מתוך מאה" — בלי עשרוניים! 50% הם חצי, 25% הם רבע, 75% הם שלושה רבעים.' },
+    { id: 'pct_decompose', domain: 'percents', title: 'פירוק אחוזים מכמות (10%, 5%, 15%)', tier: 'core', prereqs: ['pct_grid', 'nat_long_div'], intro: 'כדי למצוא 15% מ־200: מוצאים 10% (חלקי 10 = 20), 5% הם חצי מזה (10), ומחברים ל־30.' },
+    { id: 'pct_decimal', domain: 'percents', title: 'קשר אחוז ↔ שבר ↔ עשרוני', tier: 'core', prereqs: ['pct_grid', 'dec_hundredths'], intro: 'רק אחרי שמכירים מאיות: 15% = 15/100 = 0.15.' },
+    // 7.7 Geometry
+    { id: 'geo_angles', domain: 'geometry', title: 'זוויות, מצולעים ומרובעים', tier: 'core', prereqs: [], intro: 'זווית ישרה היא 90°, חדה קטנה מ־90°, קהה בין 90° ל־180°, ושטוחה היא 180°.' },
+    { id: 'geo_area_perim', domain: 'geometry', title: 'שטח והיקף (משבצות וגבול)', tier: 'core', prereqs: ['nat_mul'], intro: 'שטח מודד כמה משבצות מכסות את הצורה (סמ״ר); היקף מודד את אורך המסגרת (ס״מ).' },
+    // 7.8 Measures
+    { id: 'meas_convert', domain: 'measures', title: 'המרות אורך, משקל, זמן וכסף', tier: 'core', prereqs: ['nat_mul'], intro: 'במטר יש 100 ס״מ, בק״מ יש 1,000 מטר, בק״ג יש 1,000 גרם, ובשעה יש 60 דקות.' },
+    // 7.9 Word problems
+    { id: 'word_multi', domain: 'word', title: 'בעיות מילוליות רב־שלביות', tier: 'core', prereqs: ['nat_order', 'frac_of_qty'], intro: 'קוראים לאט ומסמנים: (1) מה נתון? (2) מה מחפשים? (3) איזו פעולה עושים קודם?' },
+    // 7.10 Gifted extensions
+    { id: 'gift_reverse', domain: 'gifted', title: 'חשיבה הפוכה וזיהוי שגיאה', tier: 'gifted', prereqs: ['nat_missing'], intro: 'כשנותנים תוצאה סופית ומבקשים התחלה — הולכים מהסוף להתחלה בפעולות הפוכות.' },
+    // 7.11 Grade 6 bridge
+    { id: 'g6_frac_mul', domain: 'grade6', title: 'כפל וחילוק שברים (כיתה ו׳)', tier: 'grade6', prereqs: ['frac_add_sub', 'frac_equiv'], intro: 'בכפל שברים מכפילים מונה במונה ומכנה במכנה — ואפשר לצמצם לפני.' },
+    { id: 'g6_ratio', domain: 'grade6', title: 'יחס, פרופורציה ונפח (כיתה ו׳)', tier: 'grade6', prereqs: ['frac_equiv', 'geo_area_perim'], intro: 'יחס מתאר השוואה בין שתי כמויות; נפח של תיבה הוא אורך × רוחב × גובה.' },
+  ];
+
+  const SKILL_MAP = Object.fromEntries(SKILLS.map(s => [s.id, s]));
+
+  // ---------- Deterministic Question Generators ----------
+  let qCounter = 0;
+  function mkQ(fields) {
+    qCounter++;
+    return {
+      id: `${fields.skillId}_${Date.now().toString(36)}_${qCounter}`,
+      generatorVersion: '1.0',
+      requireReduced: false,
+      units: '',
+      type: 'numeric',
+      ...fields,
+    };
+  }
+
+  function generateQuestion(skillId, difficulty = 1, opts = {}) {
+    const skill = SKILL_MAP[skillId] || SKILLS[0];
+    const d = Math.max(0, Math.min(2, difficulty));
+    const requireReduced = !!opts.requireReduced;
+
+    switch (skill.id) {
+      case 'nat_place_value': {
+        const thousands = rnd(1, 9);
+        const hundreds = rnd(0, 9);
+        const tens = rnd(0, 9);
+        const ones = rnd(0, 9);
+        const num = thousands * 1000 + hundreds * 100 + tens * 10 + ones;
+        const places = [
+          { name: 'האלפים', val: thousands * 1000 },
+          { name: 'המאות', val: hundreds * 100 },
+          { name: 'העשרות', val: tens * 10 },
+          { name: 'היחידות', val: ones },
+        ];
+        const pick = places[rnd(0, d === 0 ? 2 : 3)];
+        const digit = Math.floor(pick.val / (pick.name === 'האלפים' ? 1000 : pick.name === 'המאות' ? 100 : pick.name === 'העשרות' ? 10 : 1));
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          prompt: `מה הערך של הספרה ${digit} במקום ${pick.name} במספר ${num}?`,
+          mathExpr: String(num),
+          exactAnswer: String(pick.val),
+          hints: ['מצאי איפה עומדת הספרה במספר.', `הספרה נמצאת במקום ${pick.name}.`, `הכפילי את ${digit} בערך המקום.`],
+          workedSolution: [`המספר הוא ${num}.`, `הספרה ${digit} נמצאת במקום ${pick.name}.`, `לכן הערך שלה הוא ${pick.val}.`],
+          visualModel: { type: 'place_value', num },
+        });
+      }
+      case 'nat_mul': {
+        const a = d === 0 ? rnd(11, 19) : d === 1 ? rnd(12, 34) : rnd(14, 48);
+        const b = d === 0 ? rnd(3, 8) : d === 1 ? rnd(4, 9) : rnd(11, 19);
+        const tens = Math.floor(a / 10) * 10, ones = a % 10;
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          prompt: 'פתרי את תרגיל הכפל:',
+          mathExpr: `${a} × ${b} = ?`,
+          exactAnswer: String(a * b),
+          hints: [`פרקי את ${a} ל־${tens} + ${ones}.`, `כמה זה ${tens} × ${b} וכמה זה ${ones} × ${b}?`, `חברי את ${tens * b} + ${ones * b}.`],
+          workedSolution: [`${a} = ${tens} + ${ones}`, `${tens} × ${b} = ${tens * b}`, `${ones} × ${b} = ${ones * b}`, `${tens * b} + ${ones * b} = ${a * b}`],
+          visualModel: { type: 'vertical_mul', a, b },
+        });
+      }
+      case 'nat_long_div': {
+        const b = d === 0 ? rnd(2, 6) : d === 1 ? rnd(4, 9) : rnd(11, 16);
+        const qVal = rnd(3, d === 2 ? 12 : 9);
+        const r = rnd(0, b - 1);
+        const a = b * qVal + r;
+        const ans = r === 0 ? String(qVal) : `${qVal} R ${r}`;
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'remainder',
+          prompt: r === 0 ? 'חלקי:' : 'חלקי (כתבי מנה ושארית, למשל 4 R 2):',
+          mathExpr: `${a} ÷ ${b} = ?`,
+          exactAnswer: ans,
+          hints: [`מצאי את הכפולה הגדולה ביותר של ${b} שאינה עוברת את ${a}.`, `${b} × ${qVal} = ${b * qVal}. כמה נשאר עד ${a}?`, r ? `המנה היא ${qVal} והשארית היא ${r}.` : `אין שארית, המנה היא ${qVal}.`],
+          workedSolution: [`${b} × ${qVal} = ${b * qVal}`, `${a} - ${b * qVal} = ${r}`, r ? `לכן התשובה היא ${qVal} שארית ${r}.` : `לכן התשובה היא ${qVal}.`],
+          visualModel: { type: 'groups', total: a, groupSize: b, quotient: qVal, remainder: r },
+        });
+      }
+      case 'nat_order': {
+        const a = rnd(2, 9), b = rnd(2, 8), c = rnd(2, 6);
+        const withParens = d >= 1 && rnd(0, 1) === 1;
+        const expr = withParens ? `(${a} + ${b}) × ${c}` : `${a} + ${b} × ${c}`;
+        const ans = withParens ? (a + b) * c : a + b * c;
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          prompt: 'פתרי לפי סדר פעולות חשבון:',
+          mathExpr: `${expr} = ?`,
+          exactAnswer: String(ans),
+          hints: [withParens ? 'קודם פותרים את מה שבתוך הסוגריים.' : 'אין סוגריים — איזו פעולה קודמת: חיבור או כפל?', withParens ? `${a} + ${b} = ${a + b}` : `${b} × ${c} = ${b * c}`],
+          workedSolution: withParens ? [`קודם סוגריים: ${a} + ${b} = ${a + b}`, `אחר כך כפל: ${a + b} × ${c} = ${ans}`] : [`קודם כפל: ${b} × ${c} = ${b * c}`, `אחר כך חיבור: ${a} + ${b * c} = ${ans}`],
+          visualModel: { type: 'steps', steps: withParens ? [`(${a} + ${b}) × ${c}`, `${a + b} × ${c}`, String(ans)] : [`${a} + (${b} × ${c})`, `${a} + ${b * c}`, String(ans)] },
+        });
+      }
+      case 'nat_missing': {
+        const x = rnd(4, 15), m = rnd(2, 7), add = rnd(2, 12);
+        const res = d === 0 ? x + add : x * m + (d === 2 ? add : 0);
+        const expr = d === 0 ? `□ + ${add} = ${res}` : d === 1 ? `□ × ${m} = ${res}` : `□ × ${m} + ${add} = ${res}`;
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'missing',
+          prompt: 'איזה מספר מסתתר במקום הריבוע?',
+          mathExpr: expr,
+          exactAnswer: String(x),
+          hints: ['השתמשי בפעולה ההפוכה.', d === 0 ? `חסרי ${add} מ־${res}.` : d === 1 ? `חלקי את ${res} ב־${m}.` : `קודם חסרי ${add} מ־${res}, ואז חלקי ב־${m}.`],
+          workedSolution: d === 0 ? [`${res} - ${add} = ${x}`] : d === 1 ? [`${res} ÷ ${m} = ${x}`] : [`${res} - ${add} = ${res - add}`, `${res - add} ÷ ${m} = ${x}`],
+          visualModel: { type: 'steps', steps: [expr, `□ = ${x}`] },
+        });
+      }
+      case 'nt_primes': {
+        const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29];
+        const comps = [4, 6, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 24, 25, 27];
+        const isPrime = rnd(0, 1) === 1;
+        const n = isPrime ? primes[rnd(0, primes.length - 1)] : comps[rnd(0, comps.length - 1)];
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'choice_text',
+          prompt: `האם המספר ${n} הוא ראשוני או פריק? (כתבי: ראשוני / פריק)`,
+          mathExpr: String(n),
+          exactAnswer: isPrime ? 'ראשוני' : 'פריק',
+          hints: ['בדקי אם יש מספר בין 2 לחצי מהמספר שמחלק אותו ללא שארית.', isPrime ? `נסי לחלק ב־2, 3, 5 — האם יש שארית?` : `${n} מתחלק בעוד מספר מלבד 1 ו־${n}.`],
+          workedSolution: [isPrime ? `ל־${n} יש רק שני מחלקים: 1 ו־${n}, לכן הוא ראשוני.` : `ל־${n} יש יותר משני מחלקים, לכן הוא פריק.`],
+        });
+      }
+      case 'nt_factors': {
+        const a = [6, 8, 10, 12, 15, 18, 20, 24][rnd(0, 7)];
+        const b = [4, 6, 8, 9, 12, 16, 18][rnd(0, 6)];
+        const useLcm = d >= 1 && rnd(0, 1) === 1;
+        const ans = useLcm ? lcm(a, b) : gcd(a, b);
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          prompt: useLcm ? `מהי הכפולה המשותפת הקטנה ביותר (LCM) של ${a} ו־${b}?` : `מהו המחלק המשותף הגדול ביותר (GCD) של ${a} ו־${b}?`,
+          mathExpr: `${useLcm ? 'LCM' : 'GCD'}(${a}, ${b})`,
+          exactAnswer: String(ans),
+          hints: [useLcm ? `רשמי את הכפולות הראשונות של ${a} ושל ${b}.` : `רשמי את המחלקים של ${a} ושל ${b}.`, useLcm ? 'מצאי את המספר הקטן ביותר שמופיע בשתי הרשימות.' : 'מצאי את המספר הגדול ביותר שמופיע בשתי הרשימות.'],
+          workedSolution: [`${useLcm ? 'LCM' : 'GCD'}(${a}, ${b}) = ${ans}.`],
+        });
+      }
+      case 'nt_patterns': {
+        const start = rnd(2, 12), step = rnd(2, 9);
+        const seq = d === 2 ? [start, start + step, start + step * 3, start + step * 6] : [start, start + step, start + 2 * step, start + 3 * step];
+        const ans = d === 2 ? start + step * 10 : start + 4 * step;
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          prompt: 'מצאי את המספר הבא בסדרה:',
+          mathExpr: `${seq.join(', ')}, ?`,
+          exactAnswer: String(ans),
+          hints: ['בדקי את ההפרש בין כל שני איברים סמוכים.', d === 2 ? 'ההפרש גדל בכל צעד!' : `בכל צעד מוסיפים ${step}.`],
+          workedSolution: [d === 2 ? `ההפרשים עולים בקצב קבוע, והאיבר הבא הוא ${ans}.` : `בכל צעד מוסיפים ${step}, ולכן ${seq[3]} + ${step} = ${ans}.`],
+        });
+      }
+      case 'frac_meaning': {
+        const den = [2, 3, 4, 5, 6, 8][rnd(0, 5)];
+        const num = rnd(1, den - 1);
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'fraction',
+          prompt: `איזה שבר צבוע בפס? (כתבי למשל ${num}/${den})`,
+          mathExpr: `? / ${den}`,
+          exactAnswer: `${num}/${den}`,
+          hints: [`ספרי לכמה חלקים שווים הפס מחולק — זה המכנה.`, `ספרי כמה חלקים צבועים — זה המונה.`],
+          workedSolution: [`יש ${den} חלקים שווים ומתוכם ${num} צבועים.`, `לכן השבר הוא ${num}/${den}.`],
+          visualModel: { type: 'fraction_bar', bars: [{ num, den, label: 'שלם' }] },
+        });
+      }
+      case 'frac_equiv': {
+        const baseD = [2, 3, 4, 5][rnd(0, 3)];
+        const baseN = rnd(1, baseD - 1);
+        const factor = rnd(2, d === 0 ? 3 : 4);
+        const targetD = baseD * factor;
+        const targetN = baseN * factor;
+        if (d === 2 && requireReduced) {
+          return mkQ({
+            skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'fraction',
+            requireReduced: true,
+            prompt: `צמצמי את השבר ${targetN}/${targetD} לצורה המצומצמת ביותר:`,
+            mathExpr: `${targetN}/${targetD} = ?`,
+            exactAnswer: fmtFrac(targetN, targetD),
+            hints: [`באיזה מספר מתחלקים גם ${targetN} וגם ${targetD}?`, `חלקי מונה ומכנה ב־${gcd(targetN, targetD)}.`],
+            workedSolution: [`מחלקים מונה ומכנה ב־${gcd(targetN, targetD)} ומקבלים ${fmtFrac(targetN, targetD)}.`],
+            visualModel: { type: 'fraction_bar', bars: [{ num: targetN, den: targetD, label: 'לפני' }, { num: baseN, den: baseD, label: 'אחרי' }] },
+          });
+        }
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'fraction',
+          prompt: `השלימי שבר שקול ל־${baseN}/${baseD} עם מכנה ${targetD}:`,
+          mathExpr: `${baseN}/${baseD} = ?/${targetD}`,
+          exactAnswer: String(targetN),
+          hints: [`פי כמה גדל המכנה מ־${baseD} ל־${targetD}?`, `הכפילי גם את המונה ב־${factor}.`],
+          workedSolution: [`${baseD} × ${factor} = ${targetD}`, `${baseN} × ${factor} = ${targetN}`],
+          visualModel: { type: 'fraction_bar', bars: [{ num: baseN, den: baseD, label: `${baseN}/${baseD}` }, { num: targetN, den: targetD, label: `?/${targetD}` }] },
+        });
+      }
+      case 'frac_compare': {
+        const pairs = [[1, 2, 1, 3], [2, 3, 3, 4], [1, 2, 3, 8], [3, 5, 1, 2], [2, 5, 1, 2]];
+        const [n1, d1, n2, d2] = pairs[rnd(0, pairs.length - 1)];
+        const left = n1 * d2, right = n2 * d1;
+        const sym = left > right ? '>' : left < right ? '<' : '=';
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'compare',
+          prompt: `השלימי את הסימן (<, >, =) בין השברים:`,
+          mathExpr: `${n1}/${d1}  ?  ${n2}/${d2}`,
+          exactAnswer: sym,
+          hints: ['הביאי את שני השברים למכנה משותף או השווי את שניהם לחצי.', `במכנה משותף ${lcm(d1, d2)} משווים בין המונים.`],
+          workedSolution: [`מכנה משותף: ${lcm(d1, d2)}.`, `${n1}/${d1} = ${n1 * (lcm(d1, d2) / d1)}/${lcm(d1, d2)}`, `${n2}/${d2} = ${n2 * (lcm(d1, d2) / d2)}/${lcm(d1, d2)}`, `לכן הסימן הוא ${sym}.`],
+          visualModel: { type: 'fraction_bar', bars: [{ num: n1, den: d1, label: `${n1}/${d1}` }, { num: n2, den: d2, label: `${n2}/${d2}` }] },
+        });
+      }
+      case 'frac_add_sub': {
+        // Explicit lesson example from Section 4.2 when difficulty===0 and first try
+        const presets = d === 0
+          ? [[1, 4, 2, 4], [1, 2, 1, 4], [1, 2, 1, 8], [1, 3, 1, 6]]
+          : [[1, 2, 1, 3], [2, 3, 1, 6], [3, 4, 1, 8], [1, 3, 1, 4]];
+        const [n1, d1, n2, d2] = presets[rnd(0, presets.length - 1)];
+        const cd = lcm(d1, d2);
+        const m1 = cd / d1, m2 = cd / d2;
+        const sumN = n1 * m1 + n2 * m2;
+        const ans = reduceFrac(sumN, cd);
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'fraction',
+          requireReduced,
+          prompt: `חברי את השברים:`,
+          mathExpr: `${n1}/${d1} + ${n2}/${d2} = ?`,
+          exactAnswer: fmtFrac(ans.n, ans.d),
+          hints: [d1 === d2 ? 'המכנים זהים — מחברים רק את המונים.' : `הפכי את שני השברים למכנה משותף ${cd}.`, `${n1}/${d1} = ${n1 * m1}/${cd}, וגם ${n2}/${d2} = ${n2 * m2}/${cd}.`, `חברי: ${n1 * m1} + ${n2 * m2} חלקים מתוך ${cd}.`],
+          workedSolution: [`מכנה משותף: ${cd}.`, `${n1}/${d1} = ${n1 * m1}/${cd}`, `${n2}/${d2} = ${n2 * m2}/${cd}`, `${n1 * m1}/${cd} + ${n2 * m2}/${cd} = ${sumN}/${cd}${fmtFrac(ans.n, ans.d) !== `${sumN}/${cd}` ? ' = ' + fmtFrac(ans.n, ans.d) : ''}`],
+          visualModel: { type: 'fraction_bar', bars: [{ num: n1, den: d1, label: `${n1}/${d1}` }, { num: n2, den: d2, label: `${n2}/${d2}` }] },
+        });
+      }
+      case 'frac_of_qty': {
+        const d1 = [2, 3, 4, 5, 8][rnd(0, 4)];
+        const n1 = rnd(1, d1 - 1);
+        const total = d1 * rnd(2, 8);
+        const ans = (total / d1) * n1;
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          prompt: `כמה הם ${n1}/${d1} מתוך ${total}?`,
+          mathExpr: `${n1}/${d1} × ${total} = ?`,
+          exactAnswer: String(ans),
+          hints: [`קודם מצאי 1/${d1} מתוך ${total} (חלקי ב־${d1}).`, `${total} ÷ ${d1} = ${total / d1}. עכשיו הכפילי ב־${n1}.`],
+          workedSolution: [`${total} ÷ ${d1} = ${total / d1}`, `${total / d1} × ${n1} = ${ans}`],
+          visualModel: { type: 'groups', total, groupSize: total / d1, quotient: d1, remainder: 0, highlightGroups: n1 },
+        });
+      }
+      case 'mixed_convert': {
+        const den = [2, 3, 4, 5, 6][rnd(0, 4)];
+        const whole = rnd(1, 3 + d);
+        const rem = rnd(1, den - 1);
+        const imp = whole * den + rem;
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'fraction',
+          prompt: `המירי את המספר המעורב לשבר מדומה:`,
+          mathExpr: `${whole} ${rem}/${den} = ?/${den}`,
+          exactAnswer: `${imp}/${den}`,
+          acceptedForms: [String(imp)],
+          hints: [`בכל שלם יש ${den} חלקים.`, `${whole} שלמים = ${whole * den} חלקים. הוסיפי עוד ${rem}.`],
+          workedSolution: [`${whole} × ${den} = ${whole * den}`, `${whole * den} + ${rem} = ${imp}`, `לכן התשובה היא ${imp}/${den}.`],
+          visualModel: { type: 'fraction_bar', bars: [{ num: den, den, label: 'שלם' }, { num: rem, den, label: `${rem}/${den}` }] },
+        });
+      }
+      case 'mixed_add_sub': {
+        const den = [2, 4, 3, 6][rnd(0, 3)];
+        const w1 = rnd(1, 3), n1 = rnd(1, den - 1);
+        const w2 = rnd(1, 2), n2 = rnd(1, den - 1);
+        const sumN = (w1 + w2) * den + n1 + n2;
+        const ans = reduceFrac(sumN, den);
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'fraction',
+          prompt: `חברי את המספרים המעורבים:`,
+          mathExpr: `${w1} ${n1}/${den} + ${w2} ${n2}/${den} = ?`,
+          exactAnswer: fmtFrac(ans.n, ans.d),
+          hints: [`חברי את השלמים: ${w1} + ${w2}.`, `חברי את השברים: ${n1}/${den} + ${n2}/${den}.`],
+          workedSolution: [`שלמים: ${w1} + ${w2} = ${w1 + w2}`, `שברים: ${n1 + n2}/${den}`, `יחד: ${fmtFrac(ans.n, ans.d)}`],
+          visualModel: { type: 'steps', steps: [`${w1} + ${w2} = ${w1 + w2}`, `${n1}/${den} + ${n2}/${den} = ${n1 + n2}/${den}`, fmtFrac(ans.n, ans.d)] },
+        });
+      }
+      case 'dec_tenths': {
+        const a = rnd(1, 9);
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          prompt: `כמה הן ${a} עשיריות בכתיבה עשרונית?`,
+          mathExpr: `${a}/10 = ?`,
+          exactAnswer: fmtDec(a, 10),
+          hints: ['עשירית אחת נכתבת 0.1.', `לכן ${a} עשיריות הן 0.${a}.`],
+          workedSolution: [`1/10 = 0.1`, `${a}/10 = 0.${a}`],
+          visualModel: { type: 'fraction_bar', bars: [{ num: a, den: 10, label: `${a}/10` }] },
+        });
+      }
+      case 'dec_hundredths': {
+        const presets = d === 0 ? [15, 25, 10, 5] : [15, 34, 7, 42, 8];
+        const a = presets[rnd(0, presets.length - 1)];
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          prompt: `כמה הן ${a} מאיות בכתיבה עשרונית? (רשת 100 משבצות)`,
+          mathExpr: `${a}/100 = ?`,
+          exactAnswer: fmtDec(a, 100),
+          hints: ['מאית אחת (משבצת אחת מתוך 100) נכתבת 0.01.', a === 15 ? '0.15 הן 15 מאיות: שורה שלמה (10) ועוד 5 משבצות.' : `כתבי שתי ספרות אחרי הנקודה.`],
+          workedSolution: [`1/100 = 0.01`, `${a}/100 = ${fmtDec(a, 100)}`],
+          visualModel: { type: 'grid100', shaded: a, label: `${a} מתוך 100 = ${fmtDec(a, 100)}` },
+        });
+      }
+      case 'dec_add_sub': {
+        const a = rnd(11, 89), b = rnd(5, 45);
+        const ans = a + b;
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          prompt: 'חברי (יישרי את הנקודות זו מתחת לזו):',
+          mathExpr: `${fmtDec(a, 100)} + ${fmtDec(b, 100)} = ?`,
+          exactAnswer: fmtDec(ans, 100),
+          hints: ['עשיריות מתחת לעשיריות, מאיות מתחת למאיות.', `חשבי ${a} + ${b} מאיות.`],
+          workedSolution: [`${a} מאיות + ${b} מאיות = ${ans} מאיות`, `= ${fmtDec(ans, 100)}`],
+          visualModel: { type: 'grid100', shaded: Math.min(100, ans), label: `${fmtDec(a, 100)} + ${fmtDec(b, 100)}` },
+        });
+      }
+      case 'pct_grid': {
+        const p = [25, 50, 75, 100][rnd(0, 3)];
+        const fracMap = { 25: '1/4', 50: '1/2', 75: '3/4', 100: '1' };
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'fraction',
+          prompt: `איזה שבר מתוך השלם שווה ל־${p}%? (בלי עשרוניים!)`,
+          mathExpr: `${p}% = ?`,
+          exactAnswer: fracMap[p],
+          hints: [`${p}% פירושו ${p} משבצות מתוך 100.`, 'חשבי איזה חלק מהרשת צבוע (חצי / רבע / שלושה רבעים).'],
+          workedSolution: [`${p}% = ${p}/100`, `בצמצום: ${fracMap[p]}`],
+          visualModel: { type: 'grid100', shaded: p, label: `${p}% מתוך 100` },
+        });
+      }
+      case 'pct_decompose': {
+        const p = d === 0 ? [10, 50, 25][rnd(0, 2)] : [15, 20, 30, 15][rnd(0, 3)];
+        const base = rnd(1, 5) * 200 / (d === 0 ? 1 : 1);
+        const ans = (base * p) / 100;
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          prompt: `כמה הם ${p}% מתוך ${base}? (פרקי לחלקים מוכרים, בלי עשרוניים!)`,
+          mathExpr: `${p}% × ${base} = ?`,
+          exactAnswer: String(ans),
+          hints: [p === 15 ? `10% מתוך ${base} הם ${base / 10}. כמה הם 5%?` : `מצאי קודם 10% (חלקי ב־10) או חצי/רבע.`, p === 15 ? `חברי ${base / 10} + ${base / 20}.` : `10% = ${base / 10}.`],
+          workedSolution: p === 15 ? [`10% מתוך ${base} = ${base / 10}`, `5% הם חצי מזה = ${base / 20}`, `15% = ${base / 10} + ${base / 20} = ${ans}`] : [`${p}% מתוך ${base} = ${ans}`],
+          visualModel: { type: 'grid100', shaded: p, label: `${p}% מתוך ${base}` },
+        });
+      }
+      case 'pct_decimal': {
+        const p = [15, 25, 50, 75, 8, 40][rnd(0, 5)];
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          prompt: `כתבי את ${p}% כמספר עשרוני (במאיות):`,
+          mathExpr: `${p}% = ?`,
+          exactAnswer: fmtDec(p, 100),
+          hints: [`${p}% = ${p}/100 (${p} מאיות).`, 'כתבי שתי ספרות אחרי הנקודה.'],
+          workedSolution: [`${p}% = ${p}/100 = ${fmtDec(p, 100)}`],
+          visualModel: { type: 'grid100', shaded: p, label: `${p}% = ${p}/100 = ${fmtDec(p, 100)}` },
+        });
+      }
+      case 'geo_angles': {
+        const types = [
+          { name: 'חדה', deg: rnd(25, 80) },
+          { name: 'ישרה', deg: 90 },
+          { name: 'קהה', deg: rnd(100, 165) },
+          { name: 'שטוחה', deg: 180 },
+        ];
+        const pick = types[rnd(0, 3)];
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'choice_text',
+          prompt: `איזו זווית זו זווית של ${pick.deg}°? (כתבי: חדה / ישרה / קהה / שטוחה)`,
+          mathExpr: `${pick.deg}°`,
+          exactAnswer: pick.name,
+          hints: ['השווי ל־90° (זווית ישרה).', 'קטנה מ־90° = חדה, גדולה מ־90° = קהה, 180° = שטוחה.'],
+          workedSolution: [`${pick.deg}° היא זווית ${pick.name}.`],
+          visualModel: { type: 'angle', degrees: pick.deg },
+        });
+      }
+      case 'geo_area_perim': {
+        const w = rnd(2, 9), h = rnd(2, 7);
+        const isPerim = rnd(0, 1) === 1;
+        const ans = isPerim ? 2 * (w + h) : w * h;
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          units: isPerim ? 'ס״מ' : 'סמ״ר',
+          prompt: `מהו ה${isPerim ? 'היקף (אורך המסגרת בס״מ)' : 'שטח (מספר המשבצות בסמ״ר)'} של מלבן שצלעותיו ${w} ס״מ ו־${h} ס״מ?`,
+          mathExpr: `${w} × ${h}`,
+          exactAnswer: String(ans),
+          hints: [isPerim ? 'חברי את ארבע הצלעות (אורך + רוחב + אורך + רוחב).' : 'כמה משבצות יש בכל שורה וכמה שורות?'],
+          workedSolution: [isPerim ? `2 × (${w} + ${h}) = ${ans} ס״מ` : `${w} × ${h} = ${ans} סמ״ר`],
+          visualModel: { type: 'rect_grid', w, h, mode: isPerim ? 'perimeter' : 'area' },
+        });
+      }
+      case 'meas_convert': {
+        const cases = [
+          { q: () => { const m = rnd(2, 9); return [`${m} מטר = ? ס״מ`, m * 100, 'במטר יש 100 ס״מ.']; } },
+          { q: () => { const h = rnd(2, 5); return [`${h} שעות = ? דקות`, h * 60, 'בשעה יש 60 דקות.']; } },
+          { q: () => { const kg = rnd(2, 6); return [`${kg} ק״ג = ? גרם`, kg * 1000, 'בק״ג יש 1,000 גרם.']; } },
+        ];
+        const [expr, ans, hint] = cases[rnd(0, cases.length - 1)].q();
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          prompt: 'המירי את יחידות המידה:',
+          mathExpr: expr,
+          exactAnswer: String(ans),
+          hints: [hint],
+          workedSolution: [hint, `לכן התשובה היא ${ans}.`],
+        });
+      }
+      case 'word_multi': {
+        const boxes = rnd(3, 7), perBox = rnd(4, 9), given = rnd(2, 8);
+        const total = boxes * perBox;
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          prompt: `בארגז בארץ הקרח יש ${boxes} קופסאות. בכל קופסה ${perBox} גבישים. אילה חילקה ${given} גבישים לחברים. כמה גבישים נשארו?`,
+          mathExpr: `${boxes} × ${perBox} - ${given}`,
+          exactAnswer: String(total - given),
+          hints: ['קודם מצאי מה נתון: כמה קופסאות וכמה בכל קופסה?', `שלב 1: ${boxes} × ${perBox} = ${total}.`, `שלב 2: חסרי ${given}.`],
+          workedSolution: [`סה״כ גבישים: ${boxes} × ${perBox} = ${total}`, `נשארו: ${total} - ${given} = ${total - given}`],
+        });
+      }
+      case 'gift_reverse': {
+        const x = rnd(3, 12);
+        const end = x * 2 + 5;
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          prompt: `חשבתי על מספר. הכפלתי אותו ב־2, הוספתי 5 וקיבלתי ${end}. על איזה מספר חשבתי?`,
+          mathExpr: `(□ × 2) + 5 = ${end}`,
+          exactAnswer: String(x),
+          hints: ['לכי מהסוף להתחלה בפעולות הפוכות.', `במקום להוסיף 5, חסרי 5 מ־${end}.`, `במקום להכפיל ב־2, חלקי ב־2.`],
+          workedSolution: [`${end} - 5 = ${end - 5}`, `${end - 5} ÷ 2 = ${x}`],
+        });
+      }
+      case 'g6_frac_mul': {
+        const n1 = rnd(1, 3), d1 = rnd(2, 5), n2 = rnd(1, 3), d2 = rnd(2, 5);
+        const ans = reduceFrac(n1 * n2, d1 * d2);
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'fraction',
+          prompt: 'הכפילי את השברים:',
+          mathExpr: `${n1}/${d1} × ${n2}/${d2} = ?`,
+          exactAnswer: fmtFrac(ans.n, ans.d),
+          hints: ['הכפילי מונה במונה.', 'הכפילי מכנה במכנה.'],
+          workedSolution: [`${n1}×${n2} / ${d1}×${d2} = ${n1 * n2}/${d1 * d2} = ${fmtFrac(ans.n, ans.d)}`],
+        });
+      }
+      case 'g6_ratio': {
+        const a = rnd(2, 5), b = rnd(2, 5), c = rnd(2, 4);
+        return mkQ({
+          skillId: skill.id, prerequisiteIds: skill.prereqs, difficulty: d, type: 'numeric',
+          units: 'סמ״ק',
+          prompt: `מצאי את הנפח של תיבה שאורכה ${a} ס״מ, רוחבה ${b} ס״מ וגובהה ${c} ס״מ:`,
+          mathExpr: `${a} × ${b} × ${c}`,
+          exactAnswer: String(a * b * c),
+          hints: ['נפח תיבה = אורך × רוחב × גובה.'],
+          workedSolution: [`${a} × ${b} = ${a * b}`, `${a * b} × ${c} = ${a * b * c} סמ״ק`],
+        });
+      }
+      default:
+        return generateQuestion('frac_add_sub', d, opts);
+    }
+  }
+
+  // ---------- Exact Answer Validator ----------
+  function validateAnswer(q, rawInput) {
+    const raw = String(rawInput ?? '').trim();
+    if (!raw) return { ok: false, reason: 'EMPTY' };
+
+    if (q.acceptedForms && q.acceptedForms.some(f => f.trim().toLowerCase() === raw.toLowerCase())) {
+      return { ok: true, form: 'accepted_alt' };
+    }
+
+    if (q.type === 'choice_text' || q.type === 'compare') {
+      const ok = raw.replace(/\s+/g, '') === String(q.exactAnswer).replace(/\s+/g, '');
+      return { ok, reason: ok ? 'EXACT' : 'WRONG_CHOICE' };
+    }
+
+    if (q.type === 'remainder') {
+      const norm = s => s.toUpperCase().replace(/שארית/g, 'R').replace(/[^0-9R]/g, '');
+      const ok = norm(raw) === norm(q.exactAnswer);
+      return { ok, reason: ok ? 'EXACT' : 'WRONG_REMAINDER' };
+    }
+
+    if (q.type === 'fraction') {
+      const expected = parseFractionInput(q.exactAnswer);
+      const actual = parseFractionInput(raw);
+      if (!expected || !actual) return { ok: false, reason: 'INVALID_FORMAT' };
+      const sameVal = expected.n === actual.n && expected.d === actual.d;
+      if (!sameVal) return { ok: false, reason: 'WRONG_VALUE' };
+      if (q.requireReduced && gcd(actual.rawNum, actual.rawDen) !== 1) {
+        return { ok: false, reason: 'NOT_REDUCED', hint: 'הערך נכון! עכשיו צמצמי את השבר לצורה המצומצמת ביותר.' };
+      }
+      return { ok: true, reason: gcd(actual.rawNum, actual.rawDen) === 1 ? 'EXACT_REDUCED' : 'EQUIVALENT_OK' };
+    }
+
+    // Numeric / missing (exact decimal comparison, no float drift!)
+    const expected = parseExactDecimal(q.exactAnswer);
+    const actual = parseExactDecimal(raw);
+    if (!expected || !actual) return { ok: false, reason: 'INVALID_FORMAT' };
+    const ok = expected.n === actual.n && expected.d === actual.d;
+    return { ok, reason: ok ? 'EXACT' : 'WRONG_VALUE' };
+  }
+
+  // ---------- Error Hypothesis Classifier (always uncertain hypothesis!) ----------
+  function classifyErrorHypothesis(q, rawInput, helpLevel, validation) {
+    if (validation.reason === 'NOT_REDUCED') return 'method';
+    if (helpLevel >= 3) return 'help_dependency';
+    if (q.type === 'word_multi' || (q.prompt && q.prompt.length > 75)) return 'reading';
+    if (q.prerequisiteIds && q.prerequisiteIds.length > 0 && q.difficulty === 0) return 'prerequisite';
+    const raw = String(rawInput || '').trim();
+    if (/^-/.test(raw) !== /^-/.test(String(q.exactAnswer))) return 'sign';
+    if (q.type === 'fraction' && raw.includes('/')) return 'concept';
+    return 'calculation';
+  }
+
+  // ---------- Learner Model, Mastery & Spaced Repetition ----------
+  function createEmptySkillState(skillId) {
+    return {
+      id: skillId,
+      status: 'unassessed', // unassessed | unlearned | learning | practicing | independent | mastered
+      masteryScore: null, // null when insufficient evidence
+      evidenceCount: 0,
+      independentAttempts: 0,
+      independentCorrect: 0,
+      helpedCorrect: 0,
+      streakIndependent: 0,
+      level: 0, // 0..2
+      attempts: 0,
+      firstTryCorrect: 0,
+      hintsUsed: 0,
+      solutionViewed: 0,
+      errorCounts: {},
+      typesSeen: [],
+      sessionIds: [],
+      lastDate: null,
+      reviewStep: 0,
+      nextReviewDue: 0,
+      trend: 'unknown',
+    };
+  }
+
+  function createEmptyState(profileId = 'default') {
+    const today = new Date().toISOString().slice(0, 10);
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      profileId,
+      day: today,
+      dailySteps: 0,
+      dailyGoalSteps: 10,
+      teacherName: 'לילי',
+      skills: {},
+      attempts: [],
+      rewardIds: {},
+      effectiveMethods: {},
+      sessions: [],
+      exams: [],
+      resume: null,
+      settings: { ...DEFAULT_SETTINGS },
+    };
+  }
+
+  function migrateState(raw, profileId = 'default') {
+    if (!raw || typeof raw !== 'object') return createEmptyState(profileId);
+    if (raw.schemaVersion === SCHEMA_VERSION) {
+      raw.settings = { ...DEFAULT_SETTINGS, ...(raw.settings || {}) };
+      raw.skills = raw.skills || {};
+      raw.attempts = Array.isArray(raw.attempts) ? raw.attempts : [];
+      raw.rewardIds = raw.rewardIds || {};
+      raw.effectiveMethods = raw.effectiveMethods || {};
+      raw.exams = Array.isArray(raw.exams) ? raw.exams : [];
+      return raw;
+    }
+    // Migrate from v1 (islandquest_math_iceland_v1_*) without losing data!
+    const next = createEmptyState(profileId);
+    if (raw.skills && typeof raw.skills === 'object') {
+      for (const [oldId, oldSt] of Object.entries(raw.skills)) {
+        const s = createEmptySkillState(oldId);
+        s.attempts = Number(oldSt.attempts || 0);
+        s.independentCorrect = Number(oldSt.alone || 0);
+        s.helpedCorrect = Number(oldSt.helped || 0);
+        s.independentAttempts = Number(oldSt.alone || 0);
+        s.streakIndependent = Number(oldSt.streak || 0);
+        s.level = Math.min(2, Number(oldSt.level || 0));
+        s.nextReviewDue = Number(oldSt.due || 0);
+        s.status = oldSt.seen ? 'practicing' : 'unassessed';
+        next.skills[oldId] = s;
+      }
+    }
+    if (Array.isArray(raw.history)) {
+      next.attempts = raw.history.map((h, i) => ({
+        id: `mig_${i}`,
+        timestamp: h.date || next.day,
+        skillId: h.skill || 'unknown',
+        correct: !!h.ok,
+        hintLevel: Number(h.help || 0),
+        independent: !h.help,
+        method: h.method || 'numeric',
+        migratedFromV1: true,
+      }));
+    }
+    return next;
+  }
+
+  function evaluateMastery(sk, settings = DEFAULT_SETTINGS) {
+    const minInd = settings.masteryMinIndependent;
+    const minAcc = settings.masteryMinAccuracy;
+    const minTypes = settings.masteryMinTypes;
+    const minSess = settings.masteryMinSessions;
+
+    if (sk.attempts === 0) return { status: 'unassessed', score: null, label: 'טרם הוערך מספיק' };
+    if (sk.independentAttempts < 3) {
+      return { status: sk.helpedCorrect > 0 ? 'learning' : 'practicing', score: null, label: 'טרם הוערך מספיק' };
+    }
+    const acc = sk.independentCorrect / sk.independentAttempts;
+    const score = Math.round(acc * 100);
+    const hasVariety = (sk.typesSeen?.length || 0) >= Math.min(minTypes, 1) && (sk.sessionIds?.length || 0) >= minSess;
+    if (sk.independentAttempts >= minInd && acc >= minAcc && hasVariety && (sk.typesSeen?.length || 0) >= minTypes) {
+      return { status: 'mastered', score, label: 'שליטה מבוססת' };
+    }
+    if (acc >= 0.8 && sk.independentAttempts >= 5) {
+      return { status: 'independent', score, label: 'עצמאית (בדרך לביסוס)' };
+    }
+    return { status: 'practicing', score, label: score >= 60 ? 'עצמאות חלקית' : 'בתרגול מודרך' };
+  }
+
+  // ---------- Reward Engine (Strict Idempotency) ----------
+  function grantRewardOnce(state, txKey, amount, reason) {
+    if (!txKey || amount <= 0) return 0;
+    if (state.rewardIds[txKey]) return 0;
+    state.rewardIds[txKey] = { amount, reason, at: Date.now() };
+    return amount;
+  }
+
+  function recordAttempt(state, q, rawInput, opts = {}) {
+    const helpLevel = Number(opts.helpLevel || 0);
+    const solutionViewed = !!opts.solutionViewed;
+    const fixedAfterError = !!opts.fixedAfterError;
+    const isChallenge = !!opts.isChallenge;
+    const sessionId = opts.sessionId || state.day;
+    const now = opts.now || Date.now();
+    const methodUsed = opts.methodUsed || 'numeric';
+
+    const validation = validateAnswer(q, rawInput);
+    const sk = state.skills[q.skillId] || (state.skills[q.skillId] = createEmptySkillState(q.skillId));
+    const isIndependent = !solutionViewed && helpLevel === 0;
+    const attemptId = `att_${q.id}_${sk.attempts + 1}`;
+
+    sk.attempts++;
+    sk.lastDate = state.day;
+    if (!sk.typesSeen.includes(q.type)) sk.typesSeen.push(q.type);
+    if (!sk.sessionIds.includes(sessionId)) sk.sessionIds.push(sessionId);
+    if (helpLevel > 0) sk.hintsUsed += helpLevel;
+    if (solutionViewed) sk.solutionViewed++;
+
+    let errorHypothesis = null;
+    let rewardCoins = 0;
+    const rewards = [];
+
+    if (validation.ok) {
+      if (isIndependent) {
+        sk.independentAttempts++;
+        sk.independentCorrect++;
+        if (sk.attempts === 1 || opts.firstTry) sk.firstTryCorrect++;
+        sk.streakIndependent++;
+        // Advance difficulty only after 3 consecutive independent successes!
+        if (sk.streakIndependent >= 3 && sk.level < 2) {
+          sk.level++;
+        }
+        // Spaced repetition grows on independent success
+        sk.reviewStep = Math.min(REVIEW_INTERVALS_DAYS.length - 1, (sk.reviewStep || 0) + 1);
+      } else {
+        sk.helpedCorrect++;
+        sk.streakIndependent = 0;
+        sk.reviewStep = 0; // Review tomorrow
+        // Track which explanation method helped!
+        state.effectiveMethods[methodUsed] = (state.effectiveMethods[methodUsed] || 0) + 1;
+      }
+      sk.nextReviewDue = now + REVIEW_INTERVALS_DAYS[sk.reviewStep] * 86400_000;
+
+      // Coin rewards (ONLY into math wallet, idempotent by txKey!)
+      if (!solutionViewed) {
+        const baseAmt = isChallenge ? 8 : 4;
+        const baseReason = isChallenge ? 'challenge' : fixedAfterError ? 'fixed_mistake' : isIndependent ? 'independent' : 'with_hint';
+        const gained = grantRewardOnce(state, `q_${q.id}`, baseAmt, baseReason);
+        if (gained) { rewardCoins += gained; rewards.push({ amount: gained, reason: baseReason }); }
+
+        if (isIndependent && sk.streakIndependent > 0 && sk.streakIndependent % 3 === 0) {
+          const bonus = grantRewardOnce(state, `streak3_${q.skillId}_${sk.independentCorrect}`, 5, 'streak_3');
+          if (bonus) { rewardCoins += bonus; rewards.push({ amount: bonus, reason: 'streak_3' }); }
+        }
+      }
+
+      const prevStatus = sk.status;
+      const m = evaluateMastery(sk, state.settings);
+      sk.status = m.status;
+      sk.masteryScore = m.score;
+      if (prevStatus !== 'mastered' && m.status === 'mastered') {
+        const masterBonus = grantRewardOnce(state, `master_${q.skillId}`, 15, 'skill_mastered');
+        if (masterBonus) { rewardCoins += masterBonus; rewards.push({ amount: masterBonus, reason: 'skill_mastered' }); }
+      }
+
+      state.dailySteps = (state.dailySteps || 0) + 1;
+      if (state.dailySteps === state.dailyGoalSteps) {
+        const dailyBonus = grantRewardOnce(state, `daily_${state.day}`, 10, 'daily_complete');
+        if (dailyBonus) { rewardCoins += dailyBonus; rewards.push({ amount: dailyBonus, reason: 'daily_complete' }); }
+      }
+    } else {
+      if (isIndependent) sk.independentAttempts++;
+      sk.streakIndependent = 0; // Never drop level automatically on 1 mistake!
+      sk.reviewStep = 0;
+      sk.nextReviewDue = now + 86400_000;
+      errorHypothesis = classifyErrorHypothesis(q, rawInput, helpLevel, validation);
+      sk.errorCounts[errorHypothesis] = (sk.errorCounts[errorHypothesis] || 0) + 1;
+      const m = evaluateMastery(sk, state.settings);
+      sk.status = m.status;
+      sk.masteryScore = m.score;
+    }
+
+    const attempt = {
+      id: attemptId,
+      questionId: q.id,
+      skillId: q.skillId,
+      timestamp: now,
+      date: state.day,
+      response: String(rawInput ?? ''),
+      correct: validation.ok,
+      hintLevel: helpLevel,
+      independent: isIndependent,
+      solutionViewed,
+      errorHypothesis,
+      mode: opts.mode || 'practice',
+      methodUsed,
+    };
+    state.attempts.push(attempt);
+    if (state.attempts.length > 500) state.attempts = state.attempts.slice(-500);
+
+    return { validation, attempt, rewardCoins, rewards, skillState: sk };
+  }
+
+  // ---------- Prerequisite Recommendation Guard ----------
+  function findMissingPrerequisite(state, skillId) {
+    const sk = SKILL_MAP[skillId];
+    if (!sk || !sk.prereqs) return null;
+    for (const preId of sk.prereqs) {
+      if (state.settings?.taughtInClass?.[preId]) continue;
+      const preSt = state.skills[preId];
+      if (!preSt || (preSt.status !== 'independent' && preSt.status !== 'mastered')) {
+        return SKILL_MAP[preId] || null;
+      }
+    }
+    return null;
+  }
+
+  return {
+    SCHEMA_VERSION,
+    DEFAULT_SETTINGS,
+    DOMAINS,
+    SKILLS,
+    SKILL_MAP,
+    REVIEW_INTERVALS_DAYS,
+    gcd,
+    lcm,
+    reduceFrac,
+    fmtFrac,
+    fmtDec,
+    parseFractionInput,
+    generateQuestion,
+    validateAnswer,
+    createEmptySkillState,
+    createEmptyState,
+    migrateState,
+    evaluateMastery,
+    grantRewardOnce,
+    recordAttempt,
+    findMissingPrerequisite,
+  };
+});
+
+</script>
+<script id="lilyTutorUiJS">
+/* My Magic World — Lily & Independent Math UI (P0 + P1 Full Implementation)
+ * Works seamlessly in World 7 ("ארץ הקרח והזוהר") without touching index.html,
+ * the English world (sgPrepJS), characters, items, or existing game scripts.
+ */
+(() => {
+  'use strict';
+  const E = window.IceMathEngine;
+  if (!E) return;
+
+  const BRIDGE_BASE = 'https://127.0.0.1:8787';
+  const STATUS_URL = BRIDGE_BASE + '/lily/status';
+  const EXPLAIN_URL = BRIDGE_BASE + '/lily/explain';
+  const CHECK_TIMEOUT_MS = 4000;
+
+  let lilyAuthorized = false;
+  let currentUid = null;
+  let checkSeq = 0;
+
+  // Session state
+  let state = null;
+  let storageKey = '';
+  let sessionId = new Date().toISOString().slice(0, 10) + '_' + Math.random().toString(36).slice(2, 6);
+  let activeMode = 'home'; // home | teach | practice | lily_lesson | exam | book | parent
+  let activeSkill = null;
+  let activeQ = null;
+  let helpLevel = 0;
+  let solutionViewed = false;
+  let fixedAfterError = false;
+  let showVisual = false;
+  let visualShaded = 0;
+  let teacherMsg = '';
+  let lastErrorHyp = null;
+  let questionDone = false;
+  let isChallenge = false;
+  let useLilyNow = false;
+  let soundMuted = false;
+
+  // Exam state
+  let examQs = [];
+  let examAnswers = {};
+  let examIdx = 0;
+
+  const overlay = document.createElement('section');
+  overlay.id = 'mmwMathOverlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-label', 'מתמטיקה, לא מה שחשבתי');
+  document.body.appendChild(overlay);
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  const currentWorldId = () => { try { return window.iqWallet ? window.iqWallet.worldId() : null; } catch { return null; } };
+  const getProfileId = () => { try { return (window.iqWallet && window.iqWallet.profileId()) || 'default'; } catch { return 'default'; } };
+  const getMathCash = () => { try { return window.iqWallet ? window.iqWallet.getCash() : 0; } catch { return 0; } };
+  const getFirebaseAuth = () => { try { return (window.firebase && firebase.auth) ? firebase.auth() : null; } catch { return null; } };
+
+  // Always deposit strictly into Math Wallet (World 7), even if user switched worlds mid-reply!
+  function addMathCoinsSafe(amount) {
+    if (!amount || amount <= 0) return;
+    try {
+      if (window.iqWallet && window.iqWallet.worldId() === 7) {
+        window.iqWallet.addCash(amount);
+        window.iqWallet.refresh();
+      } else if (window.game) {
+        window.game.mathWallet = window.game.mathWallet || { cash: 0 };
+        window.game.mathWallet.cash = Number(window.game.mathWallet.cash || 0) + amount;
+      }
+    } catch {}
+  }
+
+  function loadState() {
+    const pid = getProfileId();
+    const v2Key = 'islandquest_math_iceland_v2_' + pid;
+    const v1Key = 'islandquest_math_iceland_v1_' + pid;
+    storageKey = v2Key;
+    try {
+      const rawV2 = localStorage.getItem(v2Key);
+      if (rawV2) {
+        state = E.migrateState(JSON.parse(rawV2), pid);
+      } else {
+        const rawV1 = localStorage.getItem(v1Key);
+        state = E.migrateState(rawV1 ? JSON.parse(rawV1) : null, pid);
+        saveState();
+      }
+    } catch {
+      state = E.createEmptyState(pid);
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    if (state.day !== today) {
+      state.day = today;
+      state.dailySteps = 0;
+    }
+    soundMuted = !!state.settings?.soundMuted;
+  }
+
+  function saveState() {
+    if (!state) return;
+    if (activeSkill && activeQ && (activeMode === 'practice' || activeMode === 'lily_lesson') && !questionDone) {
+      state.resume = {
+        skillId: activeSkill.id,
+        q: activeQ,
+        helpLevel,
+        solutionViewed,
+        fixedAfterError,
+        showVisual,
+        teacherMsg,
+        isChallenge,
+        useLilyNow: false, // Never resume directly into Lily if unauthorized on another device
+      };
+    }
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    } catch {}
+  }
+
+  // ---------- Secure Lily Bridge Verification ----------
+  function revokeLily() {
+    lilyAuthorized = false;
+    useLilyNow = false;
+    if (activeMode === 'lily_lesson') {
+      activeMode = 'practice';
+      if (overlay.classList.contains('open')) renderPractice();
+    } else if (activeMode === 'home' && overlay.classList.contains('open')) {
+      renderHome();
+    }
+  }
+
+  async function verifyLily(user) {
+    const seq = ++checkSeq;
+    if (!user) {
+      currentUid = null;
+      revokeLily();
+      return false;
+    }
+    currentUid = user.uid;
+    try {
+      const token = await user.getIdToken();
+      if (seq !== checkSeq) return false;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), CHECK_TIMEOUT_MS);
+      let res;
+      try {
+        res = await fetch(STATUS_URL, {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: '{}',
+          signal: ctrl.signal,
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+      if (seq !== checkSeq) return false;
+      if (!res.ok) { revokeLily(); return false; }
+      const data = await res.json();
+      if (seq !== checkSeq) return false;
+      if (data && data.ok === true && data.authorized === true && user.uid === currentUid) {
+        lilyAuthorized = true;
+        if (overlay.classList.contains('open') && activeMode === 'home') renderHome();
+        return true;
+      }
+      revokeLily();
+      return false;
+    } catch {
+      if (seq === checkSeq) revokeLily();
+      return false;
+    }
+  }
+
+  function watchAuth() {
+    const auth = getFirebaseAuth();
+    if (!auth) { setTimeout(watchAuth, 400); return; }
+    auth.onAuthStateChanged(user => {
+      if (!user || user.uid !== currentUid) revokeLily();
+      if (user) verifyLily(user);
+      else currentUid = null;
+    });
+  }
+  watchAuth();
+
+  async function askLilyBridge(userText, revealAnswer = false) {
+    const auth = getFirebaseAuth();
+    const user = auth ? auth.currentUser : null;
+    if (!user || !lilyAuthorized || user.uid !== currentUid) {
+      revokeLily();
+      return { ok: false, fallback: true, reply: getLocalHint() };
+    }
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch(EXPLAIN_URL, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userMessage: userText,
+          verifiedContext: {
+            skillId: activeSkill?.id,
+            topic: activeSkill?.title,
+            question: activeQ?.prompt + ' ' + (activeQ?.mathExpr || ''),
+            verifiedAnswer: revealAnswer ? activeQ?.exactAnswer : undefined,
+            verifiedSteps: revealAnswer ? activeQ?.workedSolution : activeQ?.hints?.slice(0, Math.max(1, helpLevel)),
+            revealAnswer,
+            stage: helpLevel > 0 ? 'guided' : 'independent',
+            helpLevel,
+            errorHypothesis: lastErrorHyp,
+            effectiveMethods: state?.effectiveMethods || {},
+            fallbackHint: getLocalHint(),
+          }
+        })
+      });
+      if (res.status === 401 || res.status === 403) {
+        revokeLily();
+        return { ok: false, fallback: true, reply: getLocalHint() };
+      }
+      const data = await res.json();
+      if (res.ok && data.ok) return { ok: true, fallback: !!data.fallbackUsed, reply: data.reply };
+      return { ok: false, fallback: true, reply: data.reply || getLocalHint() };
+    } catch {
+      revokeLily();
+      return { ok: false, fallback: true, reply: getLocalHint() };
+    }
+  }
+
+  function getLocalHint() {
+    if (!activeQ) return 'נסי לחשוב על הצעד הראשון.';
+    const hints = activeQ.hints || [];
+    if (hints.length === 0) return activeSkill?.intro || 'נפרק את השאלה לצעד קטן.';
+    const idx = Math.min(hints.length - 1, Math.max(0, helpLevel - 1));
+    return hints[idx];
+  }
+
+  function speakHebrew(text) {
+    if (soundMuted || !window.speechSynthesis || !text) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'he-IL';
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    } catch {}
+  }
+
+  // ---------- Real Interactive Visual Board (Section 9) ----------
+  function renderVisualModel(vm) {
+    if (!vm) return `<div class="mmw-vbox">${esc(activeSkill?.intro || '')}</div>`;
+    if (vm.type === 'fraction_bar') {
+      return '<div class="mmw-vbox">' + vm.bars.map(b => {
+        const segs = Array.from({ length: b.den }, (_, i) =>
+          `<span class="mmw-fseg ${i < b.num ? 'on' : ''}"></span>`
+        ).join('');
+        return `<div class="mmw-frow"><span class="mmw-flbl">${esc(b.label)}</span><div class="mmw-fbar">${segs}</div></div>`;
+      }).join('') + '</div>';
+    }
+    if (vm.type === 'grid100') {
+      const n = visualShaded || vm.shaded;
+      const cells = Array.from({ length: 100 }, (_, i) =>
+        `<button type="button" class="mmw-gcell ${i < n ? 'on' : ''}" data-mmw-grid="${i + 1}" aria-label="${i + 1} מתוך 100"></button>`
+      ).join('');
+      return `<div class="mmw-vbox"><div class="mmw-grid100">${cells}</div><small class="mmw-vcap">${n} משבצות מתוך 100 (${n}% · ${n}/100)</small></div>`;
+    }
+    if (vm.type === 'rect_grid') {
+      const cells = Array.from({ length: vm.w * vm.h }, () => '<span class="mmw-rcell"></span>').join('');
+      return `<div class="mmw-vbox"><div class="mmw-rgrid ${vm.mode === 'perimeter' ? 'perim' : 'area'}" style="grid-template-columns:repeat(${vm.w},24px)">${cells}</div><small class="mmw-vcap">${vm.w} × ${vm.h} (${vm.mode === 'perimeter' ? 'מסגרת = היקף' : 'משבצות = שטח'})</small></div>`;
+    }
+    if (vm.type === 'groups') {
+      const groups = Array.from({ length: vm.quotient }, (_, gi) => {
+        const hl = vm.highlightGroups && gi < vm.highlightGroups ? 'hl' : '';
+        return `<span class="mmw-grp ${hl}">${vm.groupSize}</span>`;
+      }).join('');
+      const rem = vm.remainder ? `<span class="mmw-grp rem">שארית ${vm.remainder}</span>` : '';
+      return `<div class="mmw-vbox"><div class="mmw-groups">${groups}${rem}</div><small class="mmw-vcap">סה״כ ${vm.total} מחולק לקבוצות שוות</small></div>`;
+    }
+    if (vm.type === 'angle') {
+      const deg = vm.degrees;
+      const rad = (deg * Math.PI) / 180;
+      const x2 = 90 + Math.cos(-rad) * 58;
+      const y2 = 90 + Math.sin(-rad) * 58;
+      return `<div class="mmw-vbox"><svg viewBox="0 0 180 110" class="mmw-angle-svg" aria-label="זווית ${deg} מעלות"><line x1="90" y1="90" x2="152" y2="90" stroke="#1d6fa5" stroke-width="4" stroke-linecap="round"/><line x1="90" y1="90" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#e07a1d" stroke-width="4" stroke-linecap="round"/><circle cx="90" cy="90" r="4" fill="#0f3a5c"/></svg><small class="mmw-vcap">${deg}°</small></div>`;
+    }
+    if (vm.type === 'vertical_mul') {
+      return `<div class="mmw-vbox mmw-ltr"><div class="mmw-vert"><div>${vm.a}</div><div>× ${vm.b}</div><div class="mmw-vline">?</div></div></div>`;
+    }
+    if (vm.type === 'steps') {
+      return `<div class="mmw-vbox mmw-ltr">${vm.steps.map(s => `<div class="mmw-step">${esc(s)}</div>`).join('')}</div>`;
+    }
+    if (vm.type === 'place_value') {
+      const digits = String(vm.num).split('');
+      return `<div class="mmw-vbox mmw-ltr"><div class="mmw-pv">${digits.map(d => `<span>${esc(d)}</span>`).join('')}</div></div>`;
+    }
+    return '';
+  }
+
+  // ---------- Layout Shell ----------
+  function shell(inner) {
+    const pct = Math.min(100, Math.round(((state.dailySteps || 0) / (state.dailyGoalSteps || 10)) * 100));
+    const showLilyBadge = lilyAuthorized && currentUid && currentWorldId() === 7;
+    overlay.innerHTML = `
+      <div class="mmw-wrap">
+        <header class="mmw-head">
+          <div>
+            <h1>❄️ מתמטיקה, לא מה שחשבתי</h1>
+            <small>ארץ הקרח והזוהר · מסע אישי ללא שעון וללא קנסות${showLilyBadge ? ' · לילי מחוברת' : ''}</small>
+          </div>
+          <div class="mmw-head-actions">
+            <span class="mmw-coin">🪙 ${getMathCash()}</span>
+            <button type="button" class="mmw-btn ghost" data-mmw="mute">${soundMuted ? '🔇 מושתק' : '🔊 קול'}</button>
+            <button type="button" class="mmw-btn ghost" data-mmw="close">חזרה לעולם</button>
+          </div>
+        </header>
+        <div class="mmw-journey">
+          <div class="mmw-jbar"><i style="width:${pct}%"></i></div>
+          <small>אבני דרך היום: ${Math.min(state.dailySteps || 0, state.dailyGoalSteps || 10)} מתוך ${state.dailyGoalSteps || 10} (ללא מגבלת זמן)</small>
+        </div>
+        ${inner}
+      </div>`;
+  }
+
+  // ---------- Home Screen (Daily Recommendations + 2 Modes + All 11 Domains) ----------
+  function renderHome() {
+    activeMode = 'home';
+    const canLily = lilyAuthorized && currentUid && currentWorldId() === 7;
+    const dueSkills = E.SKILLS.filter(s => {
+      const sk = state.skills[s.id];
+      return sk && sk.nextReviewDue && sk.nextReviewDue <= Date.now();
+    });
+    const nextDue = dueSkills[0] || E.SKILLS.find(s => !state.skills[s.id] || state.skills[s.id].status === 'unassessed') || E.SKILLS[0];
+    const recentOk = state.attempts.filter(a => a.correct && a.independent).slice(-1)[0];
+    const greeting = recentOk && E.SKILL_MAP[recentOk.skillId]
+      ? `כל הכבוד על ההתקדמות ב${E.SKILL_MAP[recentOk.skillId].title}! מוכנה לגלות עוד צעד היום?`
+      : 'נבחר אתגר מתאים, נבין יחד אם צריך, ונתקדם בקצב שלך — בלי שעון ובלי לחץ.';
+
+    const recs = `
+      <div class="mmw-card">
+        <h2>${canLily ? 'אילה, איך תרצי ללמוד היום?' : 'מה נרצה לגלות היום?'}</h2>
+        <p>${esc(greeting)}</p>
+        <div class="mmw-modes">
+          <button type="button" class="mmw-mode" data-mmw="start:${nextDue.id}:solo">
+            <span class="mmw-micon">❄️</span>
+            <strong>תרגול עצמאי</strong>
+            <small>מומלץ עכשיו: ${esc(nextDue.title)}</small>
+          </button>
+          ${canLily ? `
+          <button type="button" class="mmw-mode lily" data-mmw="start:${nextDue.id}:lily">
+            <img src="./lily.webp" alt="לילי" class="mmw-lily-avatar">
+            <strong>שיעור פרטי עם לילי</strong>
+            <small>הסברים אישיים בעברית + לוח אינטראקטיבי</small>
+          </button>` : ''}
+        </div>
+        <div class="mmw-row">
+          ${state.resume ? `<button type="button" class="mmw-btn primary" data-mmw="resume">המשך מהמקום שבו עצרתי</button>` : ''}
+          <button type="button" class="mmw-btn" data-mmw="exam">סימולציה (${state.settings.examLength} שאלות)</button>
+          <button type="button" class="mmw-btn" data-mmw="book">ספר הקסמים שלי</button>
+          <button type="button" class="mmw-btn" data-mmw="parent">לוח הורים וגיבוי</button>
+        </div>
+      </div>`;
+
+    const domainsHtml = E.DOMAINS.map(d => {
+      const ds = E.SKILLS.filter(s => s.domain === d.id);
+      const pills = ds.map(s => {
+        const sk = state.skills[s.id];
+        const m = sk ? E.evaluateMastery(sk, state.settings) : { status: 'unassessed', label: 'טרם הוערך מספיק' };
+        const tierBadge = s.tier === 'gifted' ? '⭐' : s.tier === 'grade6' ? '🚀' : '';
+        return `<button type="button" class="mmw-skill ${m.status}" data-mmw="start:${s.id}:${canLily ? 'choose' : 'solo'}">
+          <span>${tierBadge} ${esc(s.title)}</span>
+          <small>${esc(m.label)}</small>
+        </button>`;
+      }).join('');
+      return `<div class="mmw-card mmw-domain"><h3>${d.section} · ${esc(d.title)}</h3><div class="mmw-skills">${pills}</div></div>`;
+    }).join('');
+
+    shell(recs + '<div class="mmw-domains">' + domainsHtml + '</div>');
+  }
+
+  // ---------- Teach / Intro Screen (Checks Prerequisites First!) ----------
+  function startSkill(skillId, modePref = 'solo') {
+    const sk = E.SKILL_MAP[skillId] || E.SKILLS[0];
+    const missingPre = E.findMissingPrerequisite(state, sk.id);
+    activeSkill = sk;
+    useLilyNow = (modePref === 'lily') && lilyAuthorized && currentWorldId() === 7;
+    activeMode = 'teach';
+    const showLily = useLilyNow && lilyAuthorized;
+    shell(`
+      <div class="mmw-card">
+        <button type="button" class="mmw-btn ghost" data-mmw="home">← חזרה לנושאים</button>
+        <div class="mmw-teacher-head">
+          ${showLily ? '<img src="./lily.webp" alt="לילי" class="mmw-lily-sm">' : '<span class="mmw-spark">✧</span>'}
+          <div>
+            <h2 style="margin:0">${esc(sk.title)}</h2>
+            <small>${showLily ? 'לילי · שיעור פרטי' : 'מורה מקומית · תרגול עצמאי'}</small>
+          </div>
+        </div>
+        <p class="mmw-intro">${esc(sk.intro)}</p>
+        ${missingPre ? `
+          <div class="mmw-notice">
+            <strong>כדאי להציץ קודם בידע מקדים:</strong> ${esc(missingPre.title)}.
+            <button type="button" class="mmw-btn" data-mmw="start:${missingPre.id}:${useLilyNow ? 'lily' : 'solo'}">נלמד את זה קודם</button>
+          </div>` : ''}
+        <div class="mmw-row">
+          <button type="button" class="mmw-btn primary" data-mmw="practice:guided">נפתור דוגמה יחד</button>
+          <button type="button" class="mmw-btn" data-mmw="practice:solo">אני כבר מכירה — אנסה לבד</button>
+        </div>
+      </div>`);
+  }
+
+  function nextQuestion(guided = false, challenge = false) {
+    const st = state.skills[activeSkill.id];
+    const diff = challenge ? 2 : Math.min(2, st?.level || 0);
+    activeQ = E.generateQuestion(activeSkill.id, diff, { requireReduced: !!state.settings?.requireReducedFractionsDefault });
+    helpLevel = guided ? 1 : 0;
+    solutionViewed = false;
+    fixedAfterError = false;
+    showVisual = guided;
+    visualShaded = activeQ.visualModel?.shaded || 0;
+    lastErrorHyp = null;
+    questionDone = false;
+    isChallenge = challenge;
+    activeMode = useLilyNow && lilyAuthorized ? 'lily_lesson' : 'practice';
+    teacherMsg = guided
+      ? activeSkill.intro + ' ' + (activeQ.hints?.[0] || '')
+      : 'נסי בדרך שלך. אפשר לבקש רמז או ציור בכל רגע — בלי לחץ.';
+    saveState();
+    renderPractice();
+  }
+
+  function renderPractice() {
+    const showLily = useLilyNow && lilyAuthorized && currentWorldId() === 7;
+    const isVisualAllowed = showVisual;
+    shell(`
+      <div class="mmw-card">
+        <div class="mmw-top-row">
+          <small>${esc(activeSkill.title)}${isChallenge ? ' · אתגר (+8 מטבעות)' : ''}</small>
+          <button type="button" class="mmw-btn ghost" data-mmw="pause">☕ הפסקה ושמירה</button>
+        </div>
+        <p class="mmw-prompt">${esc(activeQ.prompt)}</p>
+        <div class="mmw-expr">${esc(activeQ.mathExpr)}</div>
+        ${isVisualAllowed ? renderVisualModel(activeQ.visualModel) : ''}
+        <div class="mmw-teacher">
+          ${showLily ? '<img src="./lily.webp" alt="לילי" class="mmw-lily-sm">' : '<span class="mmw-spark">✧</span>'}
+          <div>
+            <small>${showLily ? 'לילי · שיעור פרטי' : 'מורה מקומית · תרגול עצמאי'}</small>
+            <p aria-live="polite">${esc(teacherMsg)}</p>
+            <button type="button" class="mmw-btn ghost sm" data-mmw="speak">🔊 הקראה</button>
+          </div>
+        </div>
+        ${questionDone ? `
+          <div class="mmw-row">
+            <button type="button" class="mmw-btn primary" data-mmw="next:solo">תרגיל הבא</button>
+            <button type="button" class="mmw-btn" data-mmw="next:challenge">⭐ אתגר נוסף</button>
+            <button type="button" class="mmw-btn ghost" data-mmw="home">סיום / בחירת נושא</button>
+          </div>
+        ` : `
+          <form id="mmwAnswerForm" class="mmw-form">
+            <input id="mmwAnswerInput" autocomplete="off" dir="ltr" placeholder="התשובה שלך" aria-label="התשובה שלך" required>
+            <button type="submit" class="mmw-btn primary">בדיקה</button>
+          </form>
+          <div class="mmw-help-bar">
+            <button type="button" class="mmw-chip" data-mmw="help:not_understood">לא הבנתי</button>
+            <button type="button" class="mmw-chip" data-mmw="help:hint">💡 רמז קטן</button>
+            <button type="button" class="mmw-chip" data-mmw="help:visual">▦ תראי לי בציור</button>
+            <button type="button" class="mmw-chip" data-mmw="help:other">הסבירי בדרך אחרת</button>
+            <button type="button" class="mmw-chip" data-mmw="help:example">דוגמה פתורה</button>
+            <button type="button" class="mmw-chip" data-mmw="help:together">נפתור יחד</button>
+            <button type="button" class="mmw-chip" data-mmw="help:alone">רוצה לנסות לבד</button>
+          </div>
+          ${showLily ? `
+            <form id="mmwLilyAskForm" class="mmw-form lily-ask">
+              <input id="mmwLilyInput" maxlength="400" placeholder="שאלי את לילי בעברית (אפשר עם שגיאות כתיב)…" aria-label="שאלה ללילי">
+              <button type="submit" class="mmw-btn">שאלי את לילי</button>
+            </form>
+          ` : ''}
+        `}
+      </div>`);
+    const inp = overlay.querySelector('#mmwAnswerInput');
+    if (inp) inp.focus();
+  }
+
+  // ---------- Exam / Simulation Mode (NO hints, NO revealing visuals, NO feedback until submit!) ----------
+  function startExam() {
+    activeMode = 'exam';
+    const len = Math.max(5, Math.min(30, state.settings?.examLength || 20));
+    examQs = [];
+    examAnswers = {};
+    examIdx = 0;
+    const pool = E.SKILLS.filter(s => s.tier === 'core');
+    for (let i = 0; i < len; i++) {
+      examQs.push(E.generateQuestion(pool[i % pool.length].id, i % 3));
+    }
+    renderExam();
+  }
+
+  function renderExam() {
+    const q = examQs[examIdx];
+    const sk = E.SKILL_MAP[q.skillId];
+    shell(`
+      <div class="mmw-card">
+        <div class="mmw-top-row">
+          <strong>סימולציה · שאלה ${examIdx + 1} מתוך ${examQs.length}</strong>
+          <small>ללא רמזים או משוב עד הסיום · ${esc(sk?.title || '')}</small>
+        </div>
+        <p class="mmw-prompt">${esc(q.prompt)}</p>
+        <div class="mmw-expr">${esc(q.mathExpr)}</div>
+        <form id="mmwExamForm" class="mmw-form">
+          <input id="mmwExamInput" dir="ltr" autocomplete="off" value="${esc(examAnswers[examIdx] || '')}" placeholder="התשובה שלך">
+          <button type="submit" class="mmw-btn primary">${examIdx === examQs.length - 1 ? 'סיום והגשה' : 'שמירה והבא'}</button>
+        </form>
+        <div class="mmw-row">
+          ${examIdx > 0 ? '<button type="button" class="mmw-btn ghost" data-mmw="exam:prev">← שאלה קודמת</button>' : ''}
+          <button type="button" class="mmw-btn ghost" data-mmw="exam:finish">הגשת הסימולציה</button>
+          <button type="button" class="mmw-btn ghost" data-mmw="home">יציאה</button>
+        </div>
+      </div>`);
+  }
+
+  function finishExam() {
+    const inp = overlay.querySelector('#mmwExamInput');
+    if (inp) examAnswers[examIdx] = inp.value;
+    const results = examQs.map((q, i) => {
+      const val = E.validateAnswer(q, examAnswers[i] || '');
+      return { skillId: q.skillId, prompt: q.mathExpr, given: examAnswers[i] || '', expected: q.exactAnswer, ok: val.ok };
+    });
+    const score = results.filter(r => r.ok).length;
+    state.exams.push({ date: state.day, total: results.length, score, results });
+    saveState();
+    shell(`
+      <div class="mmw-card">
+        <h2>סיכום סימולציה: ${score} מתוך ${results.length}</h2>
+        <p>זו הערכת מוכנות בלבד — התוצאות נשמרות בנפרד מהתרגול המודרך.</p>
+        <div class="mmw-list">
+          ${results.map((r, i) => `<div class="mmw-li ${r.ok ? 'ok' : 'fix'}"><span>${i + 1}. ${esc(E.SKILL_MAP[r.skillId]?.title || r.skillId)} (${esc(r.prompt)})</span><strong>${r.ok ? 'נכון' : 'לחיזוק'}</strong></div>`).join('')}
+        </div>
+        <button type="button" class="mmw-btn primary" data-mmw="home">חזרה למסך הבית</button>
+      </div>`);
+  }
+
+  // ---------- Child Magic Book ----------
+  function renderBook() {
+    activeMode = 'book';
+    const items = E.SKILLS.map(s => {
+      const sk = state.skills[s.id];
+      if (!sk || sk.attempts === 0) return '';
+      const m = E.evaluateMastery(sk, state.settings);
+      return `<div class="mmw-li ok"><span>${esc(s.title)} · ${sk.independentCorrect} הצלחות עצמאיות</span><strong>${esc(m.label)}</strong></div>`;
+    }).filter(Boolean).join('');
+    shell(`
+      <div class="mmw-card">
+        <h2>ספר הקסמים האישי שלך</h2>
+        <p>כאן רואים את מה שכבר גילית והתקדמת בו ביחס לעצמך — בלי השוואות לאחרים.</p>
+        <div class="mmw-list">${items || '<p>עדיין אין ראיות. התחילי מתרגיל אחד והספר יתמלא!</p>'}</div>
+        <button type="button" class="mmw-btn primary" data-mmw="home">חזרה</button>
+      </div>`);
+  }
+
+  // ---------- Parent Dashboard & JSON Backup ----------
+  function renderParent() {
+    activeMode = 'parent';
+    const rows = E.SKILLS.map(s => {
+      const sk = state.skills[s.id];
+      const m = sk ? E.evaluateMastery(sk, state.settings) : { label: 'טרם הוערך מספיק', score: null };
+      const errs = sk ? Object.entries(sk.errorCounts || {}).map(([k, v]) => `${k}:${v}`).join(', ') : '';
+      const checked = state.settings?.taughtInClass?.[s.id] ? 'checked' : '';
+      return `<tr>
+        <td>${esc(s.title)}</td>
+        <td>${esc(m.label)}${m.score !== null ? ` (${m.score}%)` : ''}</td>
+        <td>${sk?.independentAttempts || 0}</td>
+        <td>${sk?.hintsUsed || 0}</td>
+        <td>${esc(errs || '—')}</td>
+        <td><input type="checkbox" data-mmw-taught="${s.id}" ${checked} aria-label="נלמד בכיתה"></td>
+      </tr>`;
+    }).join('');
+    shell(`
+      <div class="mmw-card">
+        <div class="mmw-top-row">
+          <h2>לוח הורים ומעקב למידה אמיתי</h2>
+          <button type="button" class="mmw-btn ghost" data-mmw="home">חזרה</button>
+        </div>
+        <small>שימו לב: קוד ההורים המקומי (1512) מיועד לנוחות מקומית בלבד ואינו תחליף להרשאת שרת בענן. שיחות חופשיות עם לילי אינן נשמרות בענן כברירת מחדל.</small>
+        <div class="mmw-row" style="margin:12px 0">
+          <button type="button" class="mmw-btn" data-mmw="export">ייצוא גיבוי JSON</button>
+          <label class="mmw-btn secondary" style="cursor:pointer">ייבוא גיבוי JSON<input type="file" id="mmwImportFile" accept=".json" style="display:none"></label>
+        </div>
+        <div class="mmw-table-wrap">
+          <table class="mmw-table">
+            <thead><tr><th>מיומנות</th><th>סטטוס</th><th>עצמאיות</th><th>רמזים</th><th>השערות טעות</th><th>נלמד בכיתה</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>`);
+    const imp = overlay.querySelector('#mmwImportFile');
+    if (imp) {
+      imp.onchange = async e => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        try {
+          const parsed = JSON.parse(await f.text());
+          state = E.migrateState(parsed, getProfileId());
+          saveState();
+          renderParent();
+        } catch {
+          alert('קובץ הגיבוי אינו תקין.');
+        }
+      };
+    }
+  }
+
+  // ---------- Event Handling ----------
+  overlay.addEventListener('click', async e => {
+    const cell = e.target.closest('[data-mmw-grid]');
+    if (cell) {
+      visualShaded = Number(cell.dataset.mmwGrid);
+      renderPractice();
+      return;
+    }
+    const taught = e.target.closest('[data-mmw-taught]');
+    if (taught) {
+      state.settings.taughtInClass[taught.dataset.mmwTaught] = taught.checked;
+      saveState();
+      return;
+    }
+    const btn = e.target.closest('[data-mmw]');
+    if (!btn) return;
+    const cmd = btn.dataset.mmw;
+
+    if (cmd === 'close') { saveState(); overlay.classList.remove('open'); return; }
+    if (cmd === 'home') { saveState(); renderHome(); return; }
+    if (cmd === 'pause') { saveState(); renderHome(); return; }
+    if (cmd === 'mute') { soundMuted = !soundMuted; state.settings.soundMuted = soundMuted; saveState(); btn.textContent = soundMuted ? '🔇 מושתק' : '🔊 קול'; return; }
+    if (cmd === 'speak') { speakHebrew(teacherMsg); return; }
+    if (cmd === 'book') { renderBook(); return; }
+    if (cmd === 'exam') { startExam(); return; }
+    if (cmd === 'exam:prev') { examIdx = Math.max(0, examIdx - 1); renderExam(); return; }
+    if (cmd === 'exam:finish') { finishExam(); return; }
+    if (cmd === 'parent') {
+      if (prompt('קוד הורים (מקומי בלבד):') !== '1512') return;
+      renderParent();
+      return;
+    }
+    if (cmd === 'export') {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ayala-math-backup-${state.day}.json`;
+      a.click();
+      return;
+    }
+    if (cmd === 'resume' && state.resume) {
+      const r = state.resume;
+      activeSkill = E.SKILL_MAP[r.skillId] || E.SKILLS[0];
+      activeQ = r.q;
+      helpLevel = r.helpLevel || 0;
+      solutionViewed = !!r.solutionViewed;
+      fixedAfterError = !!r.fixedAfterError;
+      showVisual = !!r.showVisual;
+      teacherMsg = r.teacherMsg || 'המשכנו מאיפה שעצרנו.';
+      isChallenge = !!r.isChallenge;
+      questionDone = false;
+      activeMode = 'practice';
+      renderPractice();
+      return;
+    }
+    if (cmd.startsWith('start:')) {
+      const [, skId, pref] = cmd.split(':');
+      const mode = pref === 'choose' ? (lilyAuthorized ? 'lily' : 'solo') : pref;
+      startSkill(skId, mode);
+      return;
+    }
+    if (cmd === 'practice:guided') { nextQuestion(true, false); return; }
+    if (cmd === 'practice:solo') { nextQuestion(false, false); return; }
+    if (cmd === 'next:solo') { nextQuestion(false, false); return; }
+    if (cmd === 'next:challenge') { nextQuestion(false, true); return; }
+    if (cmd.startsWith('help:')) {
+      const kind = cmd.split(':')[1];
+      if (kind === 'alone') {
+        showVisual = false;
+        teacherMsg = 'בכיף! נסי בדרך שלך, אני כאן אם תצטרכי.';
+      } else if (kind === 'visual') {
+        helpLevel = Math.max(helpLevel, 4);
+        showVisual = true;
+        teacherMsg = 'הנה המחשה שמראה את הרעיון. מה את שמה לב?';
+      } else if (kind === 'example') {
+        helpLevel = 7;
+        solutionViewed = true;
+        showVisual = true;
+        teacherMsg = 'פתרון לדוגמה: ' + (activeQ.workedSolution || []).join(' ← ') + '. (צפייה בפתרון לא נספרת כהצלחה עצמאית — אחר כך ננסה תרגיל מקביל!)';
+        questionDone = true;
+      } else if (kind === 'together') {
+        helpLevel = Math.max(helpLevel, 6);
+        showVisual = true;
+        teacherMsg = 'נפתור צעד אחד בכל פעם: ' + (activeQ.hints?.[0] || activeSkill.intro);
+      } else if (kind === 'not_understood' || kind === 'other') {
+        helpLevel = Math.min(6, helpLevel + 1);
+        showVisual = true;
+        teacherMsg = activeSkill.intro + ' ' + getLocalHint();
+      } else {
+        helpLevel = Math.min(5, helpLevel + 1);
+        teacherMsg = getLocalHint();
+      }
+      saveState();
+      renderPractice();
+    }
+  });
+
+  overlay.addEventListener('submit', async e => {
+    if (e.target.id === 'mmwAnswerForm') {
+      e.preventDefault();
+      const raw = (overlay.querySelector('#mmwAnswerInput').value || '').trim();
+      if (!raw || questionDone) return;
+      const res = E.recordAttempt(state, activeQ, raw, {
+        helpLevel,
+        solutionViewed,
+        fixedAfterError,
+        isChallenge,
+        sessionId,
+        mode: activeMode,
+        methodUsed: showVisual ? 'visual' : 'numeric',
+      });
+      if (res.validation.ok) {
+        questionDone = true;
+        state.resume = null;
+        if (res.rewardCoins > 0) addMathCoinsSafe(res.rewardCoins);
+        teacherMsg = solutionViewed
+          ? 'יופי שעברת על הדוגמה! עכשיו ננסה תרגיל דומה כדי לבסס לבד.'
+          : (res.rewardCoins > 0 ? `כל הכבוד! הרווחת ${res.rewardCoins} מטבעות בארנק המתמטיקה.` : 'תשובה מדויקת!');
+      } else {
+        fixedAfterError = true;
+        lastErrorHyp = res.attempt.errorHypothesis;
+        helpLevel = Math.min(5, helpLevel + 1);
+        if (helpLevel >= 3) showVisual = true;
+        teacherMsg = res.validation.hint || ('נבדוק איפה הדרך השתנתה. ' + getLocalHint());
+      }
+      saveState();
+      renderPractice();
+      return;
+    }
+    if (e.target.id === 'mmwExamForm') {
+      e.preventDefault();
+      examAnswers[examIdx] = overlay.querySelector('#mmwExamInput').value;
+      if (examIdx >= examQs.length - 1) finishExam();
+      else { examIdx++; renderExam(); }
+      return;
+    }
+    if (e.target.id === 'mmwLilyAskForm') {
+      e.preventDefault();
+      const inp = overlay.querySelector('#mmwLilyInput');
+      const txt = (inp?.value || '').trim();
+      if (!txt) return;
+      helpLevel = Math.min(6, helpLevel + 1);
+      teacherMsg = 'לילי חושבת…';
+      renderPractice();
+      const reply = await askLilyBridge(txt, false);
+      teacherMsg = (reply.fallback ? '[הסבר מקומי מאומת] ' : '') + reply.reply;
+      saveState();
+      renderPractice();
+    }
+  });
+
+  window.openIceMath = () => {
+    if (currentWorldId() !== 7) return;
+    loadState();
+    overlay.classList.add('open');
+    renderHome();
+    const auth = getFirebaseAuth();
+    if (auth && auth.currentUser) verifyLily(auth.currentUser);
+  };
+})();
+
+</script>
+
+
+<style id="mmwHomeRedesignCSS">
+  /* Clean, balanced, accessible home screen: 2 side-by-side square world cards */
+  .home {
+    max-width: 920px !important;
+    margin: 0 auto !important;
+    padding: clamp(20px, 4vh, 42px) 18px 34px !important;
+  }
+  .home .headline {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    margin-bottom: 24px !important;
+  }
+  .doors {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: clamp(18px, 2.8vw, 32px) !important;
+    max-width: 780px !important;
+    margin: 0 auto !important;
+    align-items: stretch !important;
+  }
+  .door,
+  .door:last-child {
+    grid-column: auto !important;
+    aspect-ratio: 1 / 1 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    border-radius: 28px !important;
+    border: 2.5px solid rgba(255, 255, 255, 0.55) !important;
+    box-shadow: 0 18px 40px rgba(4, 6, 30, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.14) inset !important;
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease !important;
+    overflow: hidden !important;
+  }
+  .door .land {
+    background-size: cover !important;
+    background-position: center 42% !important;
+    transition: transform .45s ease !important;
+  }
+  .door:hover,
+  .door:focus-visible {
+    transform: translateY(-6px) scale(1.015) !important;
+    border-color: #ffe08a !important;
+    box-shadow: 0 24px 48px rgba(4, 8, 36, 0.58), 0 0 24px rgba(255, 224, 138, 0.35) !important;
+    outline: none !important;
+  }
+  .door:hover .land {
+    transform: scale(1.06) !important;
+  }
+  .door:after {
+    background: linear-gradient(
+      180deg,
+      rgba(6, 12, 34, 0.22) 0%,
+      rgba(6, 12, 34, 0.0) 32%,
+      rgba(6, 12, 34, 0.18) 60%,
+      rgba(6, 12, 36, 0.88) 100%
+    ) !important;
+  }
+  .door .subject {
+    top: 16px !important;
+    right: 16px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    padding: 6px 14px !important;
+    border-radius: 999px !important;
+    backdrop-filter: blur(8px) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.26) !important;
+  }
+  .door .caption,
+  .door .doorMeta {
+    padding: 18px 20px !important;
+  }
+  .door h2,
+  .door .doorTitle {
+    font-size: clamp(19px, 2.2vw, 24px) !important;
+    line-height: 1.25 !important;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65) !important;
+  }
+  @media (max-width: 560px) {
+    .doors {
+      grid-template-columns: 1fr !important;
+      max-width: 360px !important;
+      gap: 18px !important;
+    }
+  }
+</style>
+
 </body></html>
