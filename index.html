@@ -7874,9 +7874,180 @@ const H3=['have','has','doesn’t have'];
     }
   }
 
+  
+  /* === DYNAMIC NON-REPEATING GRAMMAR POOLS (anti-memorization) === */
+  const SG_SEEN_KEY = 'sg_seen_grammar_v1';
+  function sgLoadSeen(){
+    try { return JSON.parse(localStorage.getItem(SG_SEEN_KEY) || '{}') || {}; } catch { return {}; }
+  }
+  function sgSaveSeen(obj){
+    try { localStorage.setItem(SG_SEEN_KEY, JSON.stringify(obj)); } catch {}
+  }
+
+  function buildExtraGrammar(){
+    const exPl = [
+      ['man','men','חריג: man → men'],
+      ['woman','women','חריג: woman → women'],
+      ['mouse','mice','חריג: mouse → mice'],
+      ['tooth','teeth','חריג: tooth → teeth'],
+      ['foot','feet','חריג: foot → feet'],
+      ['goose','geese','חריג: goose → geese'],
+      ['sheep','sheep','חריג שנשאר זהה: sheep → sheep'],
+      ['fish','fish','חריג שנשאר זהה: fish → fish'],
+      ['deer','deer','חריג שנשאר זהה: deer → deer'],
+      ['person','people','חריג: person → people'],
+      ['leaf','leaves','סיומת f → ves: leaf → leaves'],
+      ['knife','knives','סיומת fe → ves: knife → knives'],
+      ['shelf','shelves','סיומת f → ves: shelf → shelves'],
+      ['wolf','wolves','סיומת f → ves: wolf → wolves'],
+      ['loaf','loaves','סיומת f → ves: loaf → loaves'],
+      ['half','halves','סיומת f → ves: half → halves'],
+      ['scarf','scarves','סיומת f → ves: scarf → scarves'],
+      ['city','cities','עיצור + y → ies: city → cities'],
+      ['baby','babies','עיצור + y → ies: baby → babies'],
+      ['berry','berries','עיצור + y → ies: berry → berries'],
+      ['cherry','cherries','עיצור + y → ies: cherry → cherries'],
+      ['puppy','puppies','עיצור + y → ies: puppy → puppies'],
+      ['butterfly','butterflies','עיצור + y → ies: butterfly → butterflies'],
+      ['fairy','fairies','עיצור + y → ies: fairy → fairies'],
+      ['country','countries','עיצור + y → ies: country → countries'],
+      ['watch','watches','סיומת ch → es: watch → watches'],
+      ['peach','peaches','סיומת ch → es: peach → peaches'],
+      ['dish','dishes','סיומת sh → es: dish → dishes'],
+      ['brush','brushes','סיומת sh → es: brush → brushes'],
+      ['glass','glasses','סיומת s/ss → es: glass → glasses'],
+      ['bus','buses','סיומת s → es: bus → buses'],
+      ['box','boxes','סיומת x → es: box → boxes'],
+      ['tomato','tomatoes','סיומת o → es: tomato → tomatoes'],
+      ['potato','potatoes','סיומת o → es: potato → potatoes'],
+      ['boy','boys','תנועה + y → מוסיפים s: boy → boys'],
+      ['toy','toys','תנועה + y → מוסיפים s: toy → toys'],
+      ['key','keys','תנועה + y → מוסיפים s: key → keys'],
+      ['monkey','monkeys','תנועה + y → מוסיפים s: monkey → monkeys'],
+    ].filter(([q]) => !PLURALS_BANK.some(p => (p.q||'').toLowerCase() === q.toLowerCase()))
+     .map(([q,a,rule], i) => ({
+      id:'pl_dyn_'+q+'_'+i, topic:'plurals', type:'fill',
+      prompt:'כתבי את צורת הרבים באנגלית של:', en:q, q, a:[a],
+      hint1:'בדקי אם זו מילה רגילה, סיומת מיוחדת (s/x/ch/sh/f/y) או חריג.',
+      hint2:'התשובה מתחילה ב-'+a.slice(0, Math.min(2, a.length))+'...',
+      explain:rule, rule, displayAnswer:a,
+    }));
+
+    const thSingular = ['a tiny robin','a locked door','an old key','a warm fire','a cozy bed','a soft rug','a magic book','a glass vase','a white rabbit','a blue bird','a green bench','a wooden chair','a silver spoon','a bright star'];
+    const thPlural = ['two cute foxes','three blooming roses','many secret rooms','some green leaves','five glowing candles','four wooden chairs','many wildflowers','two playful puppies','six tall trees','some colorful cushions'];
+    const thUncount = ['warm soup','fresh milk','cold water','soft snow','green grass','golden sunshine','sweet honey','clean rain'];
+    const exTh = [];
+    let ti = 0;
+    thSingular.forEach((n, i) => {
+      const m = i % 3;
+      if (m === 0) exTh.push({id:'th_dyn_'+(ti++), en:`___ ${n} in the house.`, choices:['There is','There are','Is there','Are there'], a:'There is', rule:`${n} — יחיד, חיוב → There is`});
+      else if (m === 1) exTh.push({id:'th_dyn_'+(ti++), en:`___ ${n} in the garden?`, choices:['Is there','Are there','There is','There are'], a:'Is there', rule:`${n} — יחיד, שאלה → Is there`});
+      else exTh.push({id:'th_dyn_'+(ti++), en:`___ ${n} near the wall.`, choices:['There isn’t','There aren’t','Is there','Are there'], a:'There isn’t', rule:`${n} — יחיד, שלילה → There isn’t`});
+    });
+    thPlural.forEach((n, i) => {
+      const m = i % 3;
+      if (m === 0) exTh.push({id:'th_dyn_'+(ti++), en:`___ ${n} in the secret garden.`, choices:['There is','There are','Is there','Are there'], a:'There are', rule:`${n} — רבים, חיוב → There are`});
+      else if (m === 1) exTh.push({id:'th_dyn_'+(ti++), en:`___ ${n} by the window?`, choices:['Is there','Are there','There is','There are'], a:'Are there', rule:`${n} — רבים, שאלה → Are there`});
+      else exTh.push({id:'th_dyn_'+(ti++), en:`___ ${n} on the floor.`, choices:['There isn’t','There aren’t','There is','Is there'], a:'There aren’t', rule:`${n} — רבים, שלילה → There aren’t`});
+    });
+    thUncount.forEach(n => {
+      exTh.push({id:'th_dyn_'+(ti++), en:`___ ${n} on the table.`, choices:['There is','There are','Are there','There aren’t'], a:'There is', rule:`${n} — לא ספיר, חיוב → There is`});
+    });
+    const exThNorm = exTh.map(x => ({...x, topic:'there', type:'mc', prompt:'בחרי את ההשלמה הנכונה:', hint1:'בדקי אם המשפט הוא חיוב, שלילה או שאלה — ואם השם יחיד/לא ספיר או רבים.', hint2:x.rule.split('→')[0].trim(), explain:x.rule, displayAnswer:x.a}));
+
+    const arItems = [
+      ['apple','an','מתחיל בצליל תנועה (a)'], ['orange','an','מתחיל בצליל תנועה (o)'],
+      ['owl','an','מתחיל בצליל תנועה (o)'], ['egg','an','מתחיל בצליל תנועה (e)'],
+      ['hour','an','ה-h שקטה! צליל תנועה'], ['old key','an','old מתחיל בצליל תנועה (o)'],
+      ['umbrella','an','מתחיל בצליל תנועה (u)'], ['idea','an','מתחיל בצליל תנועה (i)'],
+      ['elephant','an','מתחיל בצליל תנועה (e)'], ['honest friend','an','ה-h שקטה! צליל תנועה'],
+      ['robin','a','עיצור (r)'], ['book','a','עיצור (b)'], ['secret door','a','עיצור (s)'],
+      ['wooden chair','a','עיצור (w)'], ['fox','a','עיצור (f)'], ['warm scarf','a','עיצור (w)'],
+      ['house','a','ה-h נשמעת (עיצור)'], ['uniform','a','uniform נשמע כמו y-u (עיצור)'],
+      ['blue bird','a','עיצור (b)'], ['small puppy','a','עיצור (s)'],
+      ['water','some','לא ספיר'], ['milk','some','לא ספיר'], ['bread','some','לא ספיר'],
+      ['tea','some','לא ספיר'], ['rain','some','לא ספיר'], ['snow','some','לא ספיר'],
+      ['soup','some','לא ספיר'], ['juice','some','לא ספיר'], ['honey','some','לא ספיר'],
+      ['music','some','לא ספיר'], ['magic','some','לא ספיר'], ['butter','some','לא ספיר'],
+      ['cheese','some','לא ספיר'], ['sugar','some','לא ספיר'], ['seeds','some','רבים'],
+      ['flowers','some','רבים'], ['roses','some','רבים'], ['leaves','some','רבים'],
+      ['books','some','רבים'], ['friends','some','רבים'], ['cookies','some','רבים'],
+    ];
+    const exArNorm = arItems.map(([noun, ans, why], i) => {
+      const rule = `${noun} — ${why} → ${ans} ${noun}`;
+      const verbs = ['I see','Mary finds','Dickon brings','We need','There is','Look at'];
+      const v = verbs[i % verbs.length];
+      const lead = (ans==='some' && noun.endsWith('s') && v==='There is') ? 'There are' : v;
+      return {
+        id:'ar_dyn_'+i, topic:'articles', type:'mc',
+        en:`${lead} ___ ${noun}.`,
+        choices:['a','an','some'], a:ans,
+        prompt:'השלימי עם A / An / Some:',
+        hint1:'האם המילה שאחרי הרווח היא יחיד ספיר (a/an), רבים או לא ספיר (some)?',
+        hint2:why, explain:rule, rule, displayAnswer:ans,
+      };
+    });
+
+    const hvSing = ['Mary','Colin','Dickon','Martha','Ben','He','She','The robin','My sister','My brother'];
+    const hvPlur = ['I','You','We','They','The children','Mary and Dickon','The foxes','My friends'];
+    const hvObjs = ['a secret key','a warm coat','a new friend','a small garden','a blue book','a snowy owl','a cute puppy','a wooden desk','bright eyes','long hair','green shoes','some fresh tea'];
+    const exHv = [];
+    let hi = 0;
+    hvSing.forEach((subj, i) => {
+      const obj = hvObjs[(i * 3) % hvObjs.length];
+      const mode = i % 3;
+      if (mode === 0) exHv.push({id:'hv_dyn_'+(hi++), en:`${subj} ___ ${obj}.`, choices:['have','has','don’t have'], a:'has', rule:`${subj} (יחיד/he/she/it) → חיוב: has`});
+      else if (mode === 1) exHv.push({id:'hv_dyn_'+(hi++), en:`${subj} ___ ${obj}. (שלילה)`, choices:['doesn’t have','don’t have','hasn’t'], a:'doesn’t have', rule:`${subj} → שלילה: doesn’t have`});
+      else exHv.push({id:'hv_dyn_'+(hi++), en:`___ ${subj} ${obj}?`, choices:['Does','Do','Is'], a:'Does', rule:`${subj} → שאלה: Does ... have?`});
+    });
+    hvPlur.forEach((subj, i) => {
+      const obj = hvObjs[(i * 2 + 1) % hvObjs.length];
+      const mode = i % 3;
+      if (mode === 0) exHv.push({id:'hv_dyn_'+(hi++), en:`${subj} ___ ${obj}.`, choices:['have','has','doesn’t have'], a:'have', rule:`${subj} → חיוב: have`});
+      else if (mode === 1) exHv.push({id:'hv_dyn_'+(hi++), en:`${subj} ___ ${obj}. (שלילה)`, choices:['don’t have','doesn’t have','isn’t have'], a:'don’t have', rule:`${subj} → שלילה: don’t have`});
+      else exHv.push({id:'hv_dyn_'+(hi++), en:`___ ${subj} ${obj}?`, choices:['Do','Does','Are'], a:'Do', rule:`${subj} → שאלה: Do ... have?`});
+    });
+    const exHvNorm = exHv.map(x => ({
+      ...x, topic:'have', type:'mc',
+      prompt:'בחרי את הצורה הנכונה של Have / Has:',
+      hint1:'I/You/We/They → have / don’t have / Do...have.  He/She/It → has / doesn’t have / Does...have.',
+      hint2:x.rule.split('→')[0].trim(), explain:x.rule, displayAnswer:x.a,
+    }));
+
+    return {
+      plurals: exPl,
+      there: exThNorm,
+      articles: exArNorm,
+      have: exHvNorm,
+    };
+  }
+
+  const EXTRA_GRAMMAR = buildExtraGrammar();
+  const SG_ROTATING_TOPICS = new Set(['plurals','there','articles','have']);
+  Object.keys(EXTRA_GRAMMAR).forEach(tid => {
+    ALL_BANKS[tid] = ALL_BANKS[tid].concat(EXTRA_GRAMMAR[tid]);
+  });
+
+  function pickFreshGrammar(tid, count){
+    const pool = ALL_BANKS[tid] || [];
+    if (!SG_ROTATING_TOPICS.has(tid)) return shuffle(pool);
+    const seen = sgLoadSeen();
+    const used = new Set(seen[tid] || []);
+    let fresh = pool.filter(q => !used.has(q.id));
+    if (fresh.length < Math.min(count, pool.length)) {
+      used.clear();
+      fresh = pool.slice();
+    }
+    const picked = shuffle(fresh).slice(0, Math.min(count, fresh.length));
+    picked.forEach(q => used.add(q.id));
+    seen[tid] = Array.from(used);
+    sgSaveSeen(seen);
+    return picked;
+  }
+
   function startTopic(tid){
     const t = TOPICS.find(x => x.id === tid);
-    const items = shuffle(ALL_BANKS[tid]);
+    const items = SG_ROTATING_TOPICS.has(tid) ? pickFreshGrammar(tid, 12) : shuffle(ALL_BANKS[tid]);
     session = {
       title: t.name, icon: t.icon, mode: 'topic', topicId: tid,
       queue: items, idx: 0, tried: false, hints: 0,
@@ -7887,10 +8058,10 @@ const H3=['have','has','doesn’t have'];
   }
   function startBoss(){
     const q = [
-      ...shuffle(PLURALS_BANK).slice(0,5),
-      ...shuffle(THERE_BANK).slice(0,4),
-      ...shuffle(ARTICLES_BANK).slice(0,4),
-      ...shuffle(HAVE_BANK).slice(0,4),
+      ...pickFreshGrammar('plurals',5),
+      ...pickFreshGrammar('there',4),
+      ...pickFreshGrammar('articles',4),
+      ...pickFreshGrammar('have',4),
       ...shuffle(VOCAB_BANK).slice(0,8),
       ...shuffle(STORY_BANK).slice(0,5),
     ];
