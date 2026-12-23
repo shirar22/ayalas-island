@@ -11555,6 +11555,169 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
       scroll-behavior: auto !important;
     }
   }
+
+  /* =========================================================
+     SECTION E: TRUE VISIBLE AURORA SKY + SERENE WORLD CHROME
+     Fixes #sky stacking context, calms clashing button colors,
+     slims card footers & floating world bars. Zero JS changes.
+     ========================================================= */
+  html {
+    background: #111638 !important;
+  }
+  body {
+    background: transparent !important;
+  }
+  #sky {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+    background:
+      radial-gradient(ellipse 68% 48% at 50% 8%, rgba(164, 118, 255, 0.38) 0%, transparent 66%),
+      radial-gradient(ellipse 52% 40% at 14% 26%, rgba(72, 232, 214, 0.30) 0%, transparent 68%),
+      radial-gradient(ellipse 46% 36% at 86% 20%, rgba(255, 198, 128, 0.20) 0%, transparent 68%),
+      radial-gradient(ellipse 75% 48% at 50% 96%, rgba(92, 68, 198, 0.36) 0%, transparent 72%),
+      linear-gradient(180deg, #12173e 0%, #1a2258 46%, #131842 100%) !important;
+  }
+  #sky::before, #sky::after {
+    opacity: 0.9 !important;
+  }
+  #bar, main, #view, .home {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Calm, unified translucent glass buttons — remove clashing green/purple/red */
+  #bar .saveBtn,
+  #bar .usersBtn,
+  #bar .profBtn,
+  .panorama .tools .frontBtn,
+  .panorama .tools .trashBtn,
+  .panorama .roomhead .blue {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    color: #f2f6ff !important;
+    box-shadow: none !important;
+    font-weight: 600 !important;
+    backdrop-filter: blur(10px) !important;
+  }
+  #bar .saveBtn:hover,
+  #bar .usersBtn:hover,
+  .panorama .tools .frontBtn:hover,
+  .panorama .roomhead .blue:hover {
+    background: rgba(255, 255, 255, 0.22) !important;
+    border-color: rgba(255, 255, 255, 0.36) !important;
+  }
+  .panorama .tools .trashBtn {
+    color: #ffc6be !important;
+    border-color: rgba(255, 138, 122, 0.30) !important;
+  }
+  .panorama .tools .trashBtn:hover {
+    background: rgba(255, 138, 122, 0.22) !important;
+    color: #fff !important;
+  }
+
+  /* ONE world accent color per world ONLY on the primary learning button */
+  .panorama .roomhead button[data-sg-open="1"] {
+    background: linear-gradient(135deg, #FF8A7A 0%, #E86A5B 100%) !important;
+    border: 1px solid rgba(255, 210, 202, 0.65) !important;
+    color: #fff !important;
+    box-shadow: 0 6px 18px rgba(232, 106, 91, 0.36) !important;
+  }
+  .panorama .roomhead button[data-math-open="1"] {
+    background: linear-gradient(135deg, #5CE1E6 0%, #2CB5C4 100%) !important;
+    border: 1px solid rgba(200, 248, 252, 0.65) !important;
+    color: #08232E !important;
+    font-weight: 700 !important;
+    box-shadow: 0 6px 18px rgba(44, 181, 196, 0.36) !important;
+  }
+
+  /* Sleeker, less intrusive floating bars INSIDE both worlds */
+  .panorama .roomhead,
+  .panorama .tools {
+    background: rgba(14, 22, 48, 0.72) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    box-shadow: 0 10px 28px rgba(4, 8, 28, 0.42) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border-radius: 999px !important;
+  }
+  .panorama .roomhead {
+    padding: 6px 12px 6px 8px !important;
+    top: 10px !important;
+    right: 12px !important;
+  }
+  .panorama .roomhead h1 {
+    font-family: var(--mmw-font-head) !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+  }
+  .panorama .roomhead span {
+    display: none !important;
+  }
+  .panorama .roomhead button {
+    border-radius: 999px !important;
+    font-family: var(--mmw-font-head) !important;
+    font-size: 13.5px !important;
+    padding: 6px 13px !important;
+    min-height: 34px !important;
+  }
+  .panorama .tools {
+    bottom: 10px !important;
+    right: 50% !important;
+    transform: translateX(50%) !important;
+    max-width: calc(100% - 28px) !important;
+    padding: 5px 10px !important;
+    gap: 6px !important;
+  }
+  .panorama .tools .tiny {
+    border-radius: 999px !important;
+    font-family: var(--mmw-font-head) !important;
+    font-size: 13px !important;
+    min-height: 34px !important;
+    padding: 5px 11px !important;
+  }
+
+  /* Slimmer bottom title strip on Home world cards so full art shines */
+  .doorBottom {
+    padding: 10px 14px !important;
+    min-height: 0 !important;
+    align-items: center !important;
+    gap: 8px !important;
+    background: linear-gradient(180deg, rgba(14, 22, 50, 0.56) 0%, rgba(12, 18, 42, 0.84) 100%) !important;
+  }
+  .doorName {
+    font-family: var(--mmw-font-head) !important;
+    font-size: clamp(17px, 1.5vw, 22px) !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+  }
+  .doorBottom i {
+    width: 28px !important;
+    height: 28px !important;
+    font-size: 14px !important;
+    background: rgba(255, 255, 255, 0.16) !important;
+    color: #fff !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    box-shadow: none !important;
+    flex-shrink: 0 !important;
+  }
+  /* Subtle warm honey-gold bar accent on English card & turquoise on Math card */
+  .door:not(:last-child) .doorBottom {
+    border-bottom: 3px solid rgba(255, 138, 122, 0.85) !important;
+  }
+  .door:last-child .doorBottom {
+    border-bottom: 3px solid rgba(92, 225, 230, 0.85) !important;
+  }
+  /* Slimmer, calmer top bar when inside rooms */
+  body[data-screen=room] #bar {
+    background: rgba(14, 22, 48, 0.68) !important;
+    border-radius: 999px !important;
+    margin: 8px auto 0 !important;
+    max-width: min(1060px, calc(100% - 24px)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    backdrop-filter: blur(18px) !important;
+  }
 </style>
 
 </body></html>
