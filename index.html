@@ -464,34 +464,51 @@ body[data-screen=room] #bar .wallet{font-size:15px;padding:4px 10px}
 .frontBtn{background:linear-gradient(135deg,#6d4aff,#9b5cff)!important;color:#fff!important;border:1px solid #ffffff55!important;font-weight:800!important;box-shadow:0 3px 10px #4f31c555}.frontBtn:hover{filter:brightness(1.08)}.scene.scene6{background-size:cover;background-position:center;image-rendering:auto}.play.coralBig{max-width:min(1880px,calc((100dvh - 165px)*1.95))}
 /* === ARCTIC SCHOOL QUICK ZOOM BAR === */
 #arcticZoomBar{
-  position:absolute;top:10px;left:50%;transform:translateX(-50%);
-  z-index:6;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
-  gap:5px;padding:6px 10px;max-width:calc(100% - 20px);
-  border-radius:18px;background:rgba(12,24,48,.78);
-  border:1px solid rgba(130,225,255,.32);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  box-shadow:0 8px 24px rgba(4,10,24,.38);
-  pointer-events:auto;touch-action:manipulation;
+  position:absolute;top:12px;left:50%;transform:translateX(-50%);
+  z-index:900!important;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
+  gap:6px;padding:7px 11px;max-width:calc(100% - 110px);
+  border-radius:18px;background:rgba(10,22,44,.88);
+  border:1.5px solid rgba(92,225,230,.52);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 10px 28px rgba(4,10,24,.52);
+  pointer-events:auto!important;touch-action:manipulation;
 }
 #arcticZoomBar button{
-  appearance:none;border:1px solid rgba(255,255,255,.18);
-  background:rgba(255,255,255,.10);color:#eef8ff;
-  font-family:inherit;font-size:12.5px;font-weight:700;
-  padding:6px 11px;min-height:32px;border-radius:999px;
-  cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,transform .12s;
+  appearance:none;border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.12);color:#f2fbff;
+  font-family:inherit;font-size:13px;font-weight:700;
+  padding:6px 12px;min-height:34px;border-radius:999px;
+  cursor:pointer;white-space:nowrap;pointer-events:auto!important;
+  transition:background .15s,border-color .15s,transform .12s;
 }
 #arcticZoomBar button:hover,#arcticZoomBar button:focus-visible{
-  background:rgba(92,225,230,.28);border-color:#5ce1e6;transform:translateY(-1px);outline:none;
+  background:rgba(92,225,230,.32);border-color:#5ce1e6;transform:translateY(-1px);outline:none;
 }
 #arcticZoomBar button.active{
-  background:#5ce1e6;color:#0b1e36;border-color:#5ce1e6;
+  background:#5ce1e6;color:#081a30;border-color:#5ce1e6;
 }
 #arcticZoomBar .azReset{
-  background:rgba(255,215,120,.18);border-color:rgba(255,215,120,.45);color:#ffe49b;
+  background:rgba(255,215,120,.22);border-color:rgba(255,215,120,.58);color:#ffe8a3;
 }
+.arcticPin{
+  position:absolute;transform:translate(-50%,-50%);
+  z-index:220;display:inline-flex;align-items:center;gap:4px;
+  padding:5px 10px;border-radius:999px;
+  border:1.5px solid rgba(255,255,255,.88);
+  background:rgba(12,26,52,.78);color:#fff;
+  font-family:inherit;font-size:12px;font-weight:800;
+  box-shadow:0 4px 14px rgba(0,0,0,.38);
+  cursor:pointer;pointer-events:auto!important;white-space:nowrap;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  transition:transform .14s,background .14s;
+}
+.arcticPin:hover{background:#5ce1e6;color:#081a30;transform:translate(-50%,-50%) scale(1.08);}
+.worldFrame.zoomed .arcticPin{opacity:0;pointer-events:none!important;}
+.worldFrame .scene.azSmooth{transition:transform .34s cubic-bezier(.22,1,.36,1);}
 @media(max-width:760px){
-  #arcticZoomBar{top:6px;gap:4px;padding:5px 7px;border-radius:14px}
-  #arcticZoomBar button{font-size:11px;padding:4px 8px;min-height:28px}
+  #arcticZoomBar{top:8px;gap:4px;padding:5px 7px;border-radius:14px;max-width:calc(100% - 62px)}
+  #arcticZoomBar button{font-size:11px;padding:4px 8px;min-height:30px}
+  .arcticPin{font-size:10px;padding:3px 7px}
 }
 </style>
 
@@ -4211,23 +4228,31 @@ let previewView=newView(), zoomTarget=null;
 const ARCTIC_ZONES=[
   {id:'all',label:'מבט מלא',fx:.50,fy:.50,z:1.0,cls:'azReset'},
   {id:'class',label:'כיתה',fx:.39,fy:.45,z:3.2},
-  {id:'art',label:'אומנות',fx:.60,fy:.45,z:3.2},
-  {id:'science',label:'מדעים',fx:.39,fy:.68,z:3.2},
+  {id:'art',label:'חדר אומנות',fx:.60,fy:.45,z:3.2},
+  {id:'science',label:'חדר מדעים',fx:.39,fy:.68,z:3.2},
   {id:'dining',label:'חדר אוכל',fx:.60,fy:.68,z:3.2},
   {id:'zoo',label:'פינת חי',fx:.86,fy:.52,z:3.2},
-  {id:'hockey',label:'הוקי קרח',fx:.87,fy:.74,z:3.0},
+  {id:'hockey',label:'מגרש הוקי',fx:.87,fy:.74,z:3.0},
   {id:'bay',label:'מפרץ ותוכי ים',fx:.14,fy:.66,z:2.2},
 ];
 let _arcticActive='all';
 function arcticZoomBar(){
   if(!game||game.wi!==7||hpRoomId()!=='glacier')return '';
   return '<div id="arcticZoomBar" dir="rtl" role="group" aria-label="זום לאזורי בית הספר הארקטי">'+
-    ARCTIC_ZONES.map(az=>'<button type="button" data-az="'+az.id+'" class="'+(az.cls||'')+(_arcticActive===az.id?' active':'')+'">'+az.label+'</button>').join('')+
+    ARCTIC_ZONES.map(az=>'<button type="button" data-az="'+az.id+'" onclick="window._azGo(\''+az.id+'\',event)" class="'+(az.cls||'')+(_arcticActive===az.id?' active':'')+'">'+az.label+'</button>').join('')+
   '</div>';
+}
+function arcticPins(){
+  if(!game||game.wi!==7||hpRoomId()!=='glacier')return '';
+  return ARCTIC_ZONES.filter(az=>az.id!=='all').map(az=>
+    '<button type="button" class="arcticPin" data-az="'+az.id+'" onclick="window._azGo(\''+az.id+'\',event)" style="left:'+(az.fx*100)+'%;top:'+(az.fy*100)+'%" aria-label="זום אל '+az.label+'">🔍 '+az.label+'</button>'
+  ).join('');
 }
 function arcticFocus(zid){
   const az=ARCTIC_ZONES.find(x=>x.id===zid)||ARCTIC_ZONES[0];
   _arcticActive=az.id;
+  const g=document.getElementById('ground');
+  if(g){g.classList.add('azSmooth');setTimeout(()=>g.classList.remove('azSmooth'),400);}
   if(typeof zoomTarget!=='undefined'&&zoomTarget&&zoomTarget.mode==='room'){
     const v=zoomTarget.v;
     if(az.z<=1.01){Object.assign(v,newView());}
@@ -4237,18 +4262,20 @@ function arcticFocus(zid){
   const bar=document.getElementById('arcticZoomBar');
   if(bar)bar.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.az===az.id));
 }
+window._azGo=function(zid,ev){
+  if(ev){try{ev.preventDefault();ev.stopPropagation();}catch{}}
+  arcticFocus(zid);
+  return false;
+};
 let _azLast=0;
-['pointerdown','click'].forEach(evt=>{
-  document.addEventListener(evt,e=>{
-    const b=e.target.closest&&e.target.closest('#arcticZoomBar button[data-az]');
-    if(!b)return;
-    e.preventDefault();e.stopPropagation();
-    if(evt==='click'&&Date.now()-_azLast<450)return;
-    _azLast=Date.now();
-    arcticFocus(b.dataset.az);
-  },true);
-});
-
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest&&e.target.closest('#arcticZoomBar button[data-az],.arcticPin[data-az]');
+  if(!b)return;
+  e.preventDefault();e.stopPropagation();
+  if(Date.now()-_azLast<220)return;
+  _azLast=Date.now();
+  arcticFocus(b.dataset.az);
+},true);
 function zoomBar(mode){
  const label=mode==='room'?'העולם':'התצוגה';
  return '<div id="zoomBar" class="zoomBar" dir="ltr" role="group" aria-label="זום '+label+'">'+
@@ -4807,7 +4834,7 @@ function room(){
  '<div class="actions">'+(w.id===7?'<button type="button" class="sgPrepBtn" data-math-open="1">❄️ מתמטיקה, לא מה שחשבתי</button>':w.id===6?'<button type="button" class="sgPrepBtn" data-sg-open="1">🌿 הכנה למבחן באנגלית</button>':btn('levels',ico('map')+(w.tests?' מבחנים':' משימות'),'gold'))+btn('shop:place',ico('bag')+((w.id===6||w.id===7)?' חפצים ודמויות':' חנות'),'blue')+btn('shop:guest',ico('people')+' דמויות','soft')+btn('dress',ico('shirt')+' הלבשה','soft')+'</div></div>'+
  '<div class="worldFrame" id="worldFrame"><div class="scene scene'+w.id+'" id="ground" dir="ltr" style="background-image:'+hpBackground()+'">'+
  (sceneFit[w.id]?'<canvas class="scenery" aria-hidden="true"></canvas>':'')+
- (WORLD_ROOMS[game.wi]&&hpRoomId()==='all'?WORLD_ROOMS[game.wi].filter(r=>r.id!=='all').map(r=>'<button type="button" class="hpPin" data-hp="'+r.id+'" data-go="hpRoom:'+r.id+'" style="left:'+(r.rx*100)+'%;top:'+(r.ry*100)+'%" aria-label="'+worldRoomLabel(game.wi,r.id)+'" title="'+worldRoomLabel(game.wi,r.id)+'">'+hpPlusSvg+'</button>').join(''):'')+
+ arcticPins()+(WORLD_ROOMS[game.wi]&&hpRoomId()==='all'?WORLD_ROOMS[game.wi].filter(r=>r.id!=='all').map(r=>'<button type="button" class="hpPin" data-hp="'+r.id+'" data-go="hpRoom:'+r.id+'" style="left:'+(r.rx*100)+'%;top:'+(r.ry*100)+'%" aria-label="'+worldRoomLabel(game.wi,r.id)+'" title="'+worldRoomLabel(game.wi,r.id)+'">'+hpPlusSvg+'</button>').join(''):'')+
  (stampItem&&stock[stampItem]?'<div class="stampBanner"><span>מצב הנחה ברצף: '+esc(stock[stampItem].name)+'</span><button type="button" data-go="stopStamp">סיום (Esc)</button></div>':'')+things().filter(o=>!o.seat).map(o=>'<button class="thing '+(o.locked?'locked ':'')+(character(o)?'person':'prop')+(o.uid===selected?' selected':'')+(z.last===o.uid?' appear':'')+'" style="'+place(o,true)+'" data-uid="'+o.uid+'" aria-label="'+esc(label(o))+'">'+
  (character(o)?o.guest==='cast15'?'<canvas width="760" height="1168"></canvas>':'<canvas width="380" height="584"></canvas>':'<canvas width="500" height="500" data-motion="'+o.uid+'"></canvas>')+'</button>').join('')+
  '<div id="rotRing" class="rotRing" aria-hidden="false"><span id="rotBadge" class="rotBadge">0°</span><button type="button" id="rotKnob" class="rotKnob" aria-label="סיבוב 360 מעלות">↻</button></div></div>'+(WORLD_ROOMS[game.wi]&&hpRoomId()!=='all'?'<button type="button" class="hpPinBack" data-go="hpRoom:all" aria-label="חזרה למבט על">'+hpMinusSvg+'</button>':'')+arcticZoomBar()+zoomBar('room')+'<div class="floatbar">'+(WORLD_ROOMS[w.id]?btn('hpRooms',ico('castle')+' '+(WORLD_ROOM_BTN[w.id]||'חדרים'),'hpRooms'):'')+iconButton('pause',z.paused?'play':'pause',z.paused?'המשך תנועה':'השהיית תנועה')+iconButton('list','people','כל הדמויות והחפצים')+'</div>'+
@@ -7377,7 +7404,7 @@ init().catch(e=>{console.error(e);app.innerHTML='<div class="loading">הטעינ
 
 document.addEventListener('pointerup',e=>{
  if(screen!=='room'||modal)return;
- if(e.target.closest('.thing,.rotRing,.rotKnob,.hpPin,.hpPinBack,#zoomBar,#arcticZoomBar,#tools,.tools,.hud,.head,.top,.stampBanner,.roomActions,button,dialog,header,a,input'))return;
+ if(e.target.closest('.thing,.rotRing,.rotKnob,.hpPin,.hpPinBack,.arcticPin,#zoomBar,#arcticZoomBar,#tools,.tools,.hud,.head,.top,.stampBanner,.roomActions,button,dialog,header,a,input'))return;
  const area=e.target.closest('#ground,.scene');
  if(!area)return;
  if(stampItem){
