@@ -8705,7 +8705,17 @@ const H3=['have','has','doesn’t have'];
 
   const META_USER = 'ci_fb_username_v1';
   const META_LAST_UID = 'ci_fb_last_uid_v1';
-  const isSyncKey = k => !!k && (k.startsWith('islandquest') || k === 'sg_prep_ayala_v1');
+  const META_TS = 'ci_fb_updated_ms_v1';
+  const isSyncKey = k => !!k && (k.startsWith('islandquest') || k === 'sg_prep_ayala_v1' || k === 'sg_seen_grammar_v1');
+  const getLocalTs = () => Number(localStorage.getItem(META_TS) || 0) || 0;
+  const setLocalTs = ms => { try{ origSetItemRaw(META_TS, String(ms)); }catch(e){} };
+  function snapshotSignature(obj){
+    try{
+      const keys = Object.keys(obj || {}).sort();
+      return keys.map(k => k + '=' + String(obj[k] || '')).join('|');
+    }catch(e){ return ''; }
+  }
+  const origSetItemRaw = (k, v) => Storage.prototype._ciRawSet ? Storage.prototype._ciRawSet.call(localStorage, k, v) : localStorage.setItem(k, v);
 
   function usernameToEmail(raw){
     const clean = String(raw || '').trim().toLowerCase().replace(/\s+/g, '');
@@ -8851,16 +8861,21 @@ const H3=['have','has','doesn’t have'];
     setTimeout(() => { const i = ov.querySelector('#fbUser'); if(i) i.focus(); }, 40);
   }
 
+  let _syncBusy = false;
   async function pushToCloud(quiet){
-    if(!curUser) return false;
+    if(!curUser || _syncBusy) return false;
+    _syncBusy = true;
     setBtn('☁️ שומר...', 'saving');
     try{
       const snap = collectSnapshot();
+      const nowMs = Date.now();
       await db.collection('users').doc(curUser.uid).set({
         username: displayName(),
+        updatedAtMs: nowMs,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
         data: snap
       }, { merge: true });
+      setLocalTs(nowMs);
       const now = new Date().toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'});
       lastStatus = 'נשמר בענן ב־' + now;
       setBtn('☁️ ' + displayName() + ' · נשמר', 'ok');
@@ -8871,23 +8886,46 @@ const H3=['have','has','doesn’t have'];
       setBtn('☁️ שגיאת סנכרון', '');
       if(!quiet) renderModal('לא הצלחנו לשמור לענן: ' + (err.message || err), 'err');
       return false;
-    }
+    }finally{ _syncBusy = false; }
   }
 
-  async function pullFromCloud(reloadIfChanged){
+  async function pullFromCloud(reloadIfChanged, onlyIfNewer){
     if(!curUser) return false;
     try{
       const doc = await db.collection('users').doc(curUser.uid).get();
       if(doc.exists && doc.data() && doc.data().data){
-        const cloudData = doc.data().data;
-        if(doc.data().username){
-          try{ localStorage.setItem(META_USER, doc.data().username); }catch(e){}
+        const d = doc.data();
+        const cloudData = d.data;
+        const cloudTs = Number(d.updatedAtMs) || (d.updatedAt && d.updatedAt.toMillis ? d.updatedAt.toMillis() : 0);
+        const localData = collectSnapshot();
+        const localTs = getLocalTs();
+        const localHasData = Object.keys(localData).length > 0;
+        const sameContent = snapshotSignature(cloudData) === snapshotSignature(localData);
+
+        if(d.username){
+          try{ origSetItemRaw(META_USER, d.username); }catch(e){}
         }
+
+        if(onlyIfNewer){
+          const shouldPull = !localHasData || (cloudTs > localTs + 1000 && !sameContent);
+          if(!shouldPull){
+            setBtn('☁️ ' + displayName() + ' · מסונכרן', 'ok');
+            return false;
+          }
+          const guardKey = 'ci_fb_auto_sig_' + curUser.uid;
+          const sig = String(cloudTs) + ':' + Object.keys(cloudData).length;
+          try{
+            if(sessionStorage.getItem(guardKey) === sig) return false;
+            sessionStorage.setItem(guardKey, sig);
+          }catch(e){}
+        }
+
         applySnapshot(cloudData);
+        if(cloudTs > 0) setLocalTs(cloudTs);
         const now = new Date().toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'});
         lastStatus = 'נטען מהענן ב־' + now;
         setBtn('☁️ ' + displayName() + ' · מסונכרן', 'ok');
-        if(reloadIfChanged){
+        if(reloadIfChanged && !sameContent){
           location.reload();
         }
         return true;
@@ -8901,25 +8939,46 @@ const H3=['have','has','doesn’t have'];
 
   // Transparently debounce cloud save whenever game or sgPrep writes to localStorage
   const origSetItem = Storage.prototype.setItem;
+  Storage.prototype._ciRawSet = origSetItem;
   Storage.prototype.setItem = function(key, val){
     origSetItem.apply(this, arguments);
-    if(this === localStorage && !suppressHook && curUser && isSyncKey(key)){
-      clearTimeout(syncTimer);
-      setBtn('☁️ שומר...', 'saving');
-      syncTimer = setTimeout(() => { pushToCloud(true); }, 1800);
+    if(this === localStorage && !suppressHook && isSyncKey(key)){
+      try{ origSetItem.call(localStorage, META_TS, String(Date.now())); }catch(e){}
+      if(curUser){
+        clearTimeout(syncTimer);
+        setBtn('☁️ שומר...', 'saving');
+        syncTimer = setTimeout(() => { pushToCloud(true); }, 1000);
+      }
     }
   };
 
+  // Immediate cloud push when clicking the top Save button!
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-go="saveNow"]');
+    if(b && curUser){
+      clearTimeout(syncTimer);
+      setTimeout(() => { pushToCloud(true); }, 120);
+    }
+  }, true);
+
+  // Automatic safe cloud pull on page load / sign-in (only when cloud is newer or device is empty!)
   auth.onAuthStateChanged(async user => {
     curUser = user || null;
     if(curUser){
-      setBtn('☁️ ' + displayName(), 'ok');
+      setBtn('☁️ מסנכרן...', 'saving');
       const prevUid = localStorage.getItem(META_LAST_UID);
-      if(prevUid !== curUser.uid){
-        try{ localStorage.setItem(META_LAST_UID, curUser.uid); }catch(e){}
-      }
+      const switchedUser = prevUid && prevUid !== curUser.uid;
+      try{ origSetItemRaw(META_LAST_UID, curUser.uid); }catch(e){}
+      await pullFromCloud(true, !switchedUser);
     } else {
       setBtn('☁️ התחברות לענן', '');
+    }
+  });
+
+  // Also check cloud gently when returning to this tab from another device
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState === 'visible' && curUser){
+      pullFromCloud(true, true);
     }
   });
 
