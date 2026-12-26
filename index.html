@@ -8035,6 +8035,161 @@ const H3=['have','has','doesn’t have'];
 
   const EXTRA_GRAMMAR = buildExtraGrammar();
   const SG_ROTATING_TOPICS = new Set(['plurals','there','articles','have']);
+
+  // === 100% Coverage Boost for Shira's Two Printed Study Guides ===
+  (function addPrintedGuideBoost(){
+    const hvPastAff = [
+      ['Yesterday, I', 'a math test', 'I'],
+      ['Yesterday, she', 'a big smile', 'She'],
+      ['Yesterday, he', 'a red backpack', 'He'],
+      ['Last week, they', 'a picnic in the park', 'They'],
+      ['Last night, we', 'hot soup for dinner', 'We'],
+      ['Yesterday, Danny', 'a new notebook', 'Danny'],
+      ['Last week, Maya and Dan', 'two tickets', 'Maya and Dan'],
+      ['Two days ago, the dog', 'a new bone', 'The dog'],
+      ['Last summer, the kids', 'a fun trip', 'The kids'],
+      ['Yesterday, my mom', 'a busy day', 'My mom'],
+    ];
+    hvPastAff.forEach(([subj, obj, label], i) => {
+      ALL_BANKS.have.push({
+        id: 'hv_past_a_' + i, topic: 'have', type: 'mc',
+        prompt: 'בעבר (אתמול / פעם) — בחרי את הצורה הנכונה:',
+        en: `${subj} ___ ${obj}.`,
+        choices: ['had', 'has', 'have'],
+        a: 'had', displayAnswer: 'had',
+        hint1: 'בעבר (Yesterday / Last week) כולם מקבלים את אותה מילה בדיוק: had!',
+        hint2: `${label} בעבר → had`,
+        explain: 'בעבר בחיוב (Past): לכולם שמים had — I had, She had, They had.',
+      });
+    });
+
+    const hvPastNeg = [
+      ['Yesterday, I', 'time'],
+      ['Yesterday, he', 'a jacket'],
+      ['Yesterday, she', 'her keys'],
+      ['Last night, we', 'homework'],
+      ['Last week, they', 'an umbrella'],
+      ['Yesterday, the cat', 'milk'],
+      ['Yesterday, Danny', 'a pen'],
+      ['Last Monday, the kids', 'school'],
+      ['Yesterday, my dad', 'coffee'],
+      ['Last night, I', 'a test'],
+    ];
+    hvPastNeg.forEach(([subj, obj], i) => {
+      ALL_BANKS.have.push({
+        id: 'hv_past_n_' + i, topic: 'have', type: 'mc',
+        prompt: 'בעבר בשלילה (לא היה) — בחרי את הצורה הנכונה:',
+        en: `${subj} ___ ${obj}. (לא היה)`,
+        choices: ["didn't have", "didn't had", "doesn't have"],
+        a: "didn't have", displayAnswer: "didn't have",
+        hint1: 'בעבר בשלילה לכולם שמים didn\'t have — בלי had ובלי has!',
+        hint2: 'אחרי didn\'t תמיד מגיע have.',
+        explain: "בעבר בשלילה: לכולם שמים didn't have (למשל: I didn't have time).",
+      });
+    });
+
+    const hvSheetMix = [
+      {en:'Danny ___ a blue bike.', choices:['has','have',"don't have"], a:'has', explain:'Danny = הוא (יחיד אחד) → has.'},
+      {en:'The kids ___ new books.', choices:['have','has',"doesn't have"], a:'have', explain:'The kids = רבים (הם) → have.'},
+      {en:'Dan and Maya ___ a puppy.', choices:['have','has',"doesn't have"], a:'have', explain:'Dan and Maya = רבים (הם) → have.'},
+      {en:'The dog ___ a long tail.', choices:['has','have',"don't have"], a:'has', explain:'The dog = חיה אחת (It) → has.'},
+      {en:"She ___ a bike. (אין)", choices:["doesn't have","doesn't has","don't have"], a:"doesn't have", explain:"ב-doesn't ה-S כבר תפוסה, לכן שמים have ולא has!"},
+      {en:"I ___ a cat. (אין)", choices:["don't have","doesn't have","didn't had"], a:"don't have", explain:"עם I בשלילה בהווה שמים don't have."},
+      {en:"He ___ a hat today. (אין)", choices:["doesn't have","doesn't has","don't have"], a:"doesn't have", explain:"He (יחיד) בשלילה → doesn't have (בלי has!)."},
+      {en:"They ___ juice now. (אין)", choices:["don't have","doesn't have","didn't has"], a:"don't have", explain:"They (רבים) בשלילה → don't have."},
+      {en:"We ___ a test today. (אין)", choices:["don't have","doesn't have","don't has"], a:"don't have", explain:"We (רבים) בשלילה → don't have."},
+      {en:"The cat ___ food now. (אין)", choices:["doesn't have","doesn't has","don't have"], a:"doesn't have", explain:"The cat (יחיד) בשלילה → doesn't have."},
+      {en:"Yesterday, I had a test, but I ___ time.", choices:["didn't have","didn't had","doesn't have"], a:"didn't have", explain:"משפט מהדף: Yesterday, I had a test, but I didn't have time."},
+      {en:"My sister ___ a purple bag. (אין)", choices:["doesn't have","doesn't has","don't have"], a:"doesn't have", explain:"My sister = She → doesn't have (אחרי doesn't שמים have)."},
+      {en:"Tom and I ___ lunch now. (אין)", choices:["don't have","doesn't have","didn't had"], a:"don't have", explain:"Tom and I = We → don't have."},
+      {en:"It ___ four legs.", choices:['has','have',"don't have"], a:'has', explain:'It (חיה/חפץ יחיד) → has.'},
+    ];
+    hvSheetMix.forEach((x, i) => {
+      ALL_BANKS.have.push({
+        id: 'hv_sheet_' + i, topic: 'have', type: 'mc',
+        prompt: 'בחרי את הצורה הנכונה של Have / Has / Had:',
+        en: x.en, choices: x.choices, a: x.a, displayAnswer: x.a,
+        hint1: 'יחיד בהווה: has / doesn\'t have. רבים בהווה: have / don\'t have. בעבר לכולם: had / didn\'t have.',
+        hint2: x.explain.split('→')[0].trim(),
+        explain: x.explain,
+      });
+    });
+
+    // Plurals: short -o exceptions, -f/-fe exceptions, thief, plus key sheet pairs
+    const plBoost = [
+      ['photo',   'photos',   ['photoes','photos','photes'],   'יוצא דופן ב-O קצר: מוסיפים רק s → photos'],
+      ['piano',   'pianos',   ['pianoes','pianos','pianies'],  'יוצא דופן ב-O קצר: מוסיפים רק s → pianos'],
+      ['radio',   'radios',   ['radioes','radios','radies'],   'יוצא דופן ב-O: מוסיפים רק s → radios'],
+      ['zoo',     'zoos',     ['zooes','zoos','zoes'],         'סיומת oo: מוסיפים רק s → zoos'],
+      ['video',   'videos',   ['videoes','videos','vidies'],   'יוצא דופן ב-O: מוסיפים רק s → videos'],
+      ['roof',    'roofs',    ['rooves','roofs','roofes'],     'יוצא דופן ב-F: מוסיפים רק s → roofs'],
+      ['chef',    'chefs',    ['cheves','chefs','chefes'],     'יוצא דופן ב-F: מוסיפים רק s → chefs'],
+      ['giraffe', 'giraffes', ['giraves','giraffes','giraffs'],'יוצא דופן ב-FE: מוסיפים רק s → giraffes'],
+      ['cliff',   'cliffs',   ['clives','cliffs','cliffes'],   'יוצא דופן ב-FF: מוסיפים רק s → cliffs'],
+      ['thief',   'thieves',  ['thiefs','thieves','thiefes'],  'סיומת f → ves: thief → thieves'],
+      ['wife',    'wives',    ['wifes','wives','wifees'],      'סיומת fe → ves: wife → wives'],
+      ['life',    'lives',    ['lifes','lives','lifees'],      'סיומת fe → ves: life → lives'],
+      ['wolf',    'wolves',   ['wolfs','wolves','wolfes'],     'סיומת f → ves: wolf → wolves'],
+      ['shelf',   'shelves',  ['shelfs','shelves','shelfes'],  'סיומת f → ves: shelf → shelves'],
+      ['quiz',    'quizzes',  ['quizs','quizzes','quizes'],    'סיומת z: מכפילים z ומוסיפים es → quizzes'],
+      ['tomato',  'tomatoes', ['tomatos','tomatoes','tomaties'],'סיומת o (שורק): מוסיפים es → tomatoes'],
+      ['potato',  'potatoes', ['potatos','potatoes','potaties'],'סיומת o (שורק): מוסיפים es → potatoes'],
+      ['brush',   'brushes',  ['brushs','brushes','brushies'], 'סיומת sh (שורק): מוסיפים es → brushes'],
+      ['watch',   'watches',  ['watchs','watches','watchies'], 'סיומת ch (שורק): מוסיפים es → watches'],
+      ['glass',   'glasses',  ['glasss','glasses','glassies'], 'סיומת ss (שורק): מוסיפים es → glasses'],
+      ['lady',    'ladies',   ['ladys','ladies','ladyes'],     'עיצור + y → ies: lady → ladies'],
+      ['fly',     'flies',    ['flys','flies','flyes'],        'עיצור + y → ies: fly → flies'],
+      ['monkey',  'monkeys',  ['monkies','monkeys','monkeyes'],'ניקוד + y → רק s: monkey → monkeys'],
+      ['key',     'keys',     ['keies','keys','keyes'],        'ניקוד + y → רק s: key → keys'],
+      ['goose',   'geese',    ['gooses','geese','goose'],      'חריג! goose → geese'],
+      ['deer',    'deer',     ['deers','deeres','deer'],       'חריג שנשאר זהה! deer → deer'],
+    ];
+    plBoost.forEach(([sg, pl, ch, exp], i) => {
+      ALL_BANKS.plurals.push({
+        id: 'pl_guide_' + i, topic: 'plurals', type: 'mc',
+        prompt: 'מהי צורת הרבים הנכונה? (שימי לב לחריגים!)',
+        en: `one ${sg} → two ___`,
+        choices: ch, a: pl, displayAnswer: pl,
+        hint1: 'בדקי את הסיומת: רגיל (s), שורק/o (es), עיצור+y (ies), f/fe (ves) — או יוצא דופן מהדף!',
+        hint2: sg,
+        explain: exp,
+      });
+    });
+
+    // Articles: sound traps & every example from sheet 1
+    const arBoost = [
+      ['house',          'a',  'שומעים ה׳ (h נשמעת) → a house!'],
+      ['hour',           'an', 'ה-H שותקת! שומעים אוֹ (צליל א׳) → an hour!'],
+      ['honest person',  'an', 'ה-H שותקת! שומעים אוֹ (צליל א׳) → an honest person!'],
+      ['honest kid',     'an', 'ה-H שותקת! שומעים א׳ → an honest kid!'],
+      ['horse',          'a',  'שומעים ה׳ (עיצור) → a horse!'],
+      ['hero',           'a',  'שומעים ה׳ (עיצור) → a hero!'],
+      ['hotel',          'a',  'שומעים ה׳ (עיצור) → a hotel!'],
+      ['uniform',        'a',  'שומעים י׳ (yu), לא א׳ → a uniform!'],
+      ['university',     'a',  'שומעים י׳ (yu), לא א׳ → a university!'],
+      ['umbrella',       'an', 'שומעים א׳ (a/u) → an umbrella!'],
+      ['orange',         'an', 'שומעים אוֹ (o) → an orange!'],
+      ['ice cream',      'an', 'שומעים א׳ (i) → an ice cream!'],
+      ['elephant',       'an', 'שומעים אֶ (e) → an elephant!'],
+      ['apple',          'an', 'שומעים אֶ (a) → an apple!'],
+      ['banana',         'a',  'מתחיל בעיצור b → a banana!'],
+      ['table',          'a',  'מתחיל בעיצור t → a table!'],
+      ['yellow bus',     'a',  'המילה הבאה מתחילה בעיצור y → a yellow bus!'],
+      ['old book',       'an', 'המילה הבאה מתחילה בצליל אוֹ (old) → an old book!'],
+    ];
+    arBoost.forEach(([phrase, ans, exp], i) => {
+      ALL_BANKS.articles.push({
+        id: 'ar_guide_' + i, topic: 'articles', type: 'mc',
+        prompt: 'A או An? (הקשיבי לצליל הראשון!)',
+        en: `___ ${phrase}`,
+        choices: ['a', 'an'], a: ans, displayAnswer: `${ans} ${phrase}`,
+        hint1: 'הכל תלוי בצליל ששומעים מהפה: צליל א׳ (a/e/i/o/u או h שותקת) → an.',
+        hint2: phrase,
+        explain: exp,
+      });
+    });
+  })();
+
   Object.keys(EXTRA_GRAMMAR).forEach(tid => {
     ALL_BANKS[tid] = ALL_BANKS[tid].concat(EXTRA_GRAMMAR[tid]);
   });
@@ -8058,7 +8213,7 @@ const H3=['have','has','doesn’t have'];
 
   function startTopic(tid){
     const t = TOPICS.find(x => x.id === tid);
-    const items = SG_ROTATING_TOPICS.has(tid) ? pickFreshGrammar(tid, 12) : shuffle(ALL_BANKS[tid]);
+    const items = SG_ROTATING_TOPICS.has(tid) ? pickFreshGrammar(tid, 15) : shuffle(ALL_BANKS[tid]);
     session = {
       title: t.name, icon: t.icon, mode: 'topic', topicId: tid,
       queue: items, idx: 0, tried: false, hints: 0,
