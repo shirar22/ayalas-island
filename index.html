@@ -1,5 +1,6 @@
 <!doctype html><html lang="he" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="app-version" content="37">
 <title>אי קסום · בית האלמוגים</title><link rel="icon" href="data:,"><meta name="theme-color" content="#11153c">
 <style>*{box-sizing:border-box}html{--ink:#23204c;--gold:#ffc140;--purple:#7053e8;--dark:#12173d;--line:#e1def2;--text:#fcfbff;--nav:76px;color-scheme:light}
 body{margin:0;background:#111836;color:var(--text);font:17px/1.4 'Arial Hebrew',Arial,'Noto Sans Hebrew',sans-serif;min-height:100dvh}
@@ -3014,6 +3015,9 @@ function refreshCatalog(s){
  const goals=s.study?.goals||{};
  for(const [w,id] of Object.entries(goals))if(retiredGuest(id)||retiredItem(id))delete goals[w]
 }
+// Shop categories are labels shared by many worlds. Only castle stock belongs exclusively to world 0.
+const castleOnly=it=>!!it&&(it.castle||(it.w===0&&it.category));
+const sharedFigure=id=>/^(bbc|pmk|pgk)/.test(id);
 function validate(s){
  if(s?.version===3&&Array.isArray(s.zones)&&s.zones.length===6)s.zones.push(emptyRoom(6));
  if(s?.version===3&&Array.isArray(s.zones)&&s.zones.length===7)s.zones.push(emptyRoom(7));
@@ -3049,16 +3053,16 @@ function validate(s){
   updateResidents(all);
   const current=z.subRooms?.[z.hpRoom]||z.things;
   if(!current.some(o=>o.uid===z.active&&character(o))){
-   if(allowedRooms.length&&areas.some(list=>list.some(o=>o.uid===z.active&&character(o))))z.active=0;
-   else throw Error('בחירה לא תקינה')
+   // A removed guest may still be selected in an old room.
+   z.active=0;
   }
   const ids=new Set();
   for(const list of areas)if(list.filter(o=>o.uid===0).length!==1)throw Error('דמות ראשית לא תקינה');
   for(const o of all){
    if(o.uid!==0&&ids.has(o.uid)||o.uid===0&&z.packed?.includes(o))throw Error('פריט כפול');
    ids.add(o.uid);
-   if(id!==0&&(byId[o.guest]?.castle||stock[o.item]?.category))throw Error('פריט מהטירה');
-   if(!int(o.uid)||o.uid>=s.uid||![o.x,o.y,o.size].every(Number.isFinite)||o.size<.35||o.size>2.2)throw Error('מיקום לא תקין');
+   if(id!==0&&(byId[o.guest]?.castle||castleOnly(stock[o.item])))throw Error('פריט מהטירה');
+   if(!int(o.uid)||o.uid>=s.uid||![o.x,o.y,o.size].every(Number.isFinite)||o.size<.25||o.size>2.4)throw Error('מיקום לא תקין');
    if(character(o)){
     if(o.uid===0&&(!validGear(o.gear)||o.guest!==undefined||o.item!==undefined)||o.uid!==0&&!isGuestId(o.guest))throw Error('דמות לא תקינה');
     if(!o.seat||!areas.some(list=>list.includes(o)&&list.some(x=>x.uid===o.seat&&!character(x)&&seatsFor(x.item))))delete o.seat
@@ -3102,6 +3106,32 @@ function migrate(s){
 const PROF_INDEX='islandquest.profiles.v1';
 const profKey=id=>'islandquest.profile.'+id;
 let activeProfileId=null;
+// Save immediately at the end of each game action. Catch a drag or rotation interrupted by a screen lock.
+let lastState='',lastSlot=null,lastPlayer=null;
+function trackSavedState(){
+ if(!game||muted)return;
+ lastState=JSON.stringify(game);lastPlayer=activeProfileId;
+ try{lastSlot=localStorage.getItem(profKey(activeProfileId))}catch{}
+}
+function changedInOtherTab(){
+ return lastPlayer===activeProfileId&&lastPlayer!==null&&
+    (localStorage.getItem(profKey(activeProfileId))!==lastSlot||readProfIndex()?.active!==activeProfileId)
+}
+function checkpoint(){
+ if(!game||muted||!activeProfileId||JSON.stringify(game)===lastState)return;
+ try{if(!changedInOtherTab())save()}catch{$('offline').hidden=false}
+}
+function checkForNewerTab(){
+ if(!game||muted)return;
+ try{if(changedInOtherTab())location.reload()}catch{}
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='hidden')checkpoint();
+ else if(document.visibilityState==='visible')checkForNewerTab()
+});
+window.addEventListener('pagehide',checkpoint);
+window.addEventListener('pageshow',e=>{if(e.persisted)checkForNewerTab()});
+document.addEventListener('freeze',checkpoint);
 function readProfIndex(){
  try{const raw=localStorage.getItem(PROF_INDEX);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.list)&&p.list.length)return p}}catch{}
  return null
@@ -3116,48 +3146,93 @@ function syncProfileMeta(g=game){
  if(!activeProfileId||!g)return;
  let idx=readProfIndex();if(!idx)return;
  const entry=idx.list.find(p=>p.id===activeProfileId);
- const meta={id:activeProfileId,name:g.name||'שחקנית',cash:g.cash||0,stars:calcStarsOf(g),updated:Date.now()};
+ const meta={id:activeProfileId,name:g.name||'שחקנית',cash:g.cash||0,mathCash:g.mathWallet?.cash||0,stars:calcStarsOf(g),updated:Date.now()};
  if(entry)Object.assign(entry,meta);else idx.list.push(meta);
  idx.active=activeProfileId;
  writeProfIndex(idx);
 }
+function readSave(raw){return validate(JSON.parse(raw))}
 function loadGame(){
  try{
   let idx=readProfIndex();
   if(idx){
    const aid=idx.active&&idx.list.some(p=>p.id===idx.active)?idx.active:idx.list[0].id;
    const raw=localStorage.getItem(profKey(aid));
-   if(raw){activeProfileId=aid;return validate(JSON.parse(raw))}
+   activeProfileId=aid;
+   try{return readSave(raw)}catch(err){
+    // Older versions wrote a second copy. Never use a mirror from another profile.
+    const backup=localStorage.getItem(KEY);
+    if(backup&&backup!==raw){
+     const g=readSave(backup);
+     if(g.savedProfileId===aid||(!g.savedProfileId&&idx.list.length===1&&idx.list[0].name===g.name))return g
+    }
+    throw err
+   }
   }
   const data=localStorage.getItem(KEY),old=localStorage.getItem(OLD);
   const g=data?validate(JSON.parse(data)):old?migrate(JSON.parse(old)):fresh();
   const id='p'+Date.now();
   activeProfileId=id;
   localStorage.setItem(profKey(id),JSON.stringify(g));
-  writeProfIndex({active:id,list:[{id,name:g.name||'שחקנית',cash:g.cash||0,stars:calcStarsOf(g),updated:Date.now()}]});
+  writeProfIndex({active:id,list:[{id,name:g.name||'שחקנית',cash:g.cash||0,mathCash:g.mathWallet?.cash||0,stars:calcStarsOf(g),updated:Date.now()}]});
   return g
- }catch{muted=true;$('offline').hidden=false}
- return fresh()
+ }catch(err){
+  console.warn('Game save unavailable',err);
+  muted=true;
+  return null
+ }
 }
 function save(showToast=false){
- if(muted)return;
+ if(muted||!game)return false;
  try{
   if(!activeProfileId){activeProfileId='p'+Date.now();writeProfIndex({active:activeProfileId,list:[]})}
+  if(changedInOtherTab()){location.reload();return false}
+  game.savedProfileId=activeProfileId;
   const json=JSON.stringify(game);
-  localStorage.setItem(KEY,json);
+  // Write the exact slot that loadGame reads first, before any best-effort copies.
   localStorage.setItem(profKey(activeProfileId),json);
+  lastState=json;lastSlot=json;lastPlayer=activeProfileId;
+  // Keep the device revision even when the cloud SDK was unavailable during this session.
+  try{localStorage.setItem('ci_fb_updated_ms_v1',String(Date.now()))}catch{}
   iqIdbPut(profKey(activeProfileId),json);
   syncProfileMeta(game);
+  try{localStorage.setItem(KEY,json)}catch{}
   $('offline').hidden=true;
   if(showToast){chime();toast('💾 נשמר במשתמש '+esc(game.name||'שחקנית')+' ✓')}
- }catch{$('offline').hidden=false;if(showToast)toast('לא ניתן לשמור בדפדפן הזה')}
+  return true
+ }catch{$('offline').hidden=false;if(showToast)toast('לא ניתן לשמור בדפדפן הזה');return false}
+}
+function readProfileBackup(id){
+ return new Promise(resolve=>{
+  if(!id||typeof indexedDB==='undefined')return resolve(null);
+  const timer=setTimeout(()=>resolve(null),2500);
+  const finish=v=>{clearTimeout(timer);resolve(v)};
+  try{
+   const request=indexedDB.open('islandquest_db',1);
+   request.onupgradeneeded=()=>request.result.createObjectStore('saves');
+   request.onerror=request.onblocked=()=>finish(null);
+   request.onsuccess=()=>{
+    const db=request.result;
+    try{
+     const lookup=db.transaction('saves','readonly').objectStore('saves').get(profKey(id));
+     lookup.onerror=()=>finish(null);
+     lookup.onsuccess=()=>{
+      try{
+       const g=readSave(lookup.result);
+       finish(!g.savedProfileId||g.savedProfileId===id?g:null)
+      }catch{finish(null)}
+     };
+    }catch{finish(null)}finally{db.close()}
+   }
+  }catch{finish(null)}
+ })
 }
 
 function iqIdbPut(key,val){
  try{
   const req=indexedDB.open('islandquest_db',1);
   req.onupgradeneeded=()=>{try{req.result.createObjectStore('saves')}catch{}};
-  req.onsuccess=()=>{try{const tx=req.result.transaction('saves','readwrite');tx.objectStore('saves').put(val,key)}catch{}};
+  req.onsuccess=()=>{try{const tx=req.result.transaction('saves','readwrite');tx.objectStore('saves').put(val,key)}catch{}finally{req.result.close()}};
  }catch{}
 }
 function exportProfileById(id){
@@ -3181,12 +3256,12 @@ function triggerImportProfile(){
    r.onload=()=>{
     try{
      const g=validate(JSON.parse(String(r.result)));
-     const id='p'+Date.now();
+     const id='p'+Date.now();g.savedProfileId=id;
      const json=JSON.stringify(g);
      localStorage.setItem(profKey(id),json);
      iqIdbPut(profKey(id),json);
      const idx=readProfIndex()||{active:id,list:[]};
-     idx.list.push({id,name:g.name||'משתמש מיובא',cash:g.cash||0,stars:calcStarsOf(g),updated:Date.now()});
+     idx.list.push({id,name:g.name||'משתמש מיובא',cash:g.cash||0,mathCash:g.mathWallet?.cash||0,stars:calcStarsOf(g),updated:Date.now()});
      writeProfIndex(idx);
      openProfiles();
      toast('השמירה יובאה בהצלחה ✓');
@@ -3208,16 +3283,17 @@ function openProfiles(){
  const idx=readProfIndex()||{active:activeProfileId,list:[]};
  const cards=idx.list.map(p=>{
   const isAct=p.id===activeProfileId;
+  if(p.mathCash==null)try{p.mathCash=JSON.parse(localStorage.getItem(profKey(p.id)))?.mathWallet?.cash||0}catch{}
   return '<div class="profCard '+(isAct?'active':'')+'">'+
    '<div class="pHead"><span class="pName">'+esc(p.name||'משתמש')+'</span>'+(isAct?'<span class="pBadge">פעיל</span>':'')+'</div>'+
-   '<div class="pMeta"><span>🪙 '+(p.cash||0)+'</span><span>⭐ '+(p.stars||0)+'</span></div>'+
+   '<div class="pMeta"><span>אנגלית 🪙 '+(p.cash||0)+'</span><span>מתמטיקה 🪙 '+(p.mathCash??0)+'</span><span>⭐ '+(p.stars||0)+'</span></div>'+
    '<div class="pTime">נשמר: '+fmtProfTime(p.updated)+'</div>'+
    '<div class="pBtns">'+
     btn('progress:'+esc(p.id),ico('graph')+' דף מעקב','tiny expBtn')+(isAct?'<button type="button" class="tiny saveBtn" data-go="saveNow">💾 שמירה עכשיו</button>':'<button type="button" class="tiny profilesBtn" data-go="switchProf:'+esc(p.id)+'">כניסה לעולמות</button>')+
     '<button type="button" class="tiny expBtn" data-go="expProf:'+esc(p.id)+'">⬇ ייצוא</button>'+(idx.list.length>1&&!isAct?'<button type="button" class="tiny trashBtn" data-go="delProf:'+esc(p.id)+'">🗑️ מחיקה</button>':'')+
    '</div></div>'
  }).join('');
- const body='<p style="color:#555a80;font-size:14px;margin-bottom:6px">כמו במיינקראפט: לכל משתמש יש עולמות, חפצים, מטבעות ודמויות שנשמרים בנפרד.</p>'+
+ const body='<p style="color:#555a80;font-size:14px;margin-bottom:6px">המשחק נשמר אוטומטית במכשיר הזה. לכל משתמש יש חפצים וארנקים נפרדים לאנגלית ולמתמטיקה.</p>'+
   '<div class="profGrid">'+cards+'</div>'+
   '<div class="profNewRow">'+
    '<input id="newProfName" type="text" maxlength="20" placeholder="שם למשתמש חדש (למשל: איילה, איתן…)">'+
@@ -3233,13 +3309,13 @@ function switchProfile(id){
   if(!raw)return toast('השמירה לא נמצאה');
   game=validate(JSON.parse(raw));
  round=null;iqLive=null;isleRound=null;towerCards=null;
-  activeProfileId=id;
+  activeProfileId=id;muted=false;
   syncProfileMeta(game);
   localStorage.setItem(KEY,JSON.stringify(game));
   undo=[];selected=0;
   dismiss();
   chime();
-  go('hub');
+  go('hub');trackSavedState();
   toast('נכנסת למשתמש '+esc(game.name||'שחקנית'));
  }catch{toast('שגיאה בטעינת השמירה')}
 }
@@ -3254,7 +3330,7 @@ function createProfile(){
  activeProfileId=id;
  game=g;
  try{
-  const json=JSON.stringify(g);
+  g.savedProfileId=id;const json=JSON.stringify(g);
   localStorage.setItem(profKey(id),json);
   localStorage.setItem(KEY,json);
   const idx=readProfIndex()||{active:id,list:[]};
@@ -3265,7 +3341,7 @@ function createProfile(){
  undo=[];selected=0;
  dismiss();
  chime();
- go('hub');
+ go('hub');trackSavedState();
  toast('נוצר משתמש חדש: '+esc(name)+' ✓');
 }
 function deleteProfile(id){
@@ -3684,7 +3760,7 @@ function validateStudy(s,packs=game?.packs||[]){
  for(const [id,v] of Object.entries(s.log))if(!validKey(id)||![v.tries,v.right,v.chain].every(nat)||!rank(v.rank)||!Array.isArray(v.seen)||v.seen.length>30||!v.seen.every(nat)||typeof v.master!=='boolean'||(v.first!=null&&!nat(v.first))||(v.last!=null&&!nat(v.last)))throw Error('נתוני מיומנות');
  if(s.queue.length>500||!s.queue.every(a=>[a.w,a.t,a.k,a.n,a.due].every(nat)&&a.w<6&&worlds[a.w]&&validKey(skillId(a))&&rank(a.r)&&a.n<100&&typeof a.story==='boolean'&&typeof a.transfer==='boolean'))throw Error('נתוני חזרה');
  if(s.runs.length>60||!s.runs.every(x=>[0,1].includes(x.g)&&nat(x.right)&&x.right<=5&&['exam','check'].includes(x.type)&&typeof x.date==='string'))throw Error('תוצאות');
- for(const [w,id] of Object.entries(s.goals))if(!/^[0-6]$/.test(w)||typeof id!=='string'||!(isGuestId(id)&&(!byId[id].castle||w==='0')||worlds[w].items.some(it=>it.id===id)))throw Error('מטרה')
+ for(const [w,id] of Object.entries(s.goals))if(!/^[0-9]+$/.test(w)||!worlds[w]||typeof id!=='string'||!(isGuestId(id)&&(!byId[id].castle||w==='0')||worlds[w].items.some(it=>it.id===id)||sharedFigure(id)&&stock[id]?.id===id))throw Error('מטרה')
 }
 const challengeLines=(towerText+'\n'+openText).split('\n').filter(Boolean);
 // Selected transfer tasks from the previous story bank, matched to individual skills.
@@ -4034,7 +4110,7 @@ function drawPort(c,a=game.avatar){
 function header(){
  bar.innerHTML=(screen==='hub'?'':back())+
  '<div class="flex"></div><span class="wallet">'+cash(worldWallet().cash)+score(points())+'</span>'+
- btn('saveNow','💾 שמירה','saveBtn','aria-label="שמירת המשחק" title="שמירת המשחק"')+
+ btn('saveNow','💾 שמירה','saveBtn','aria-label="שמירת המשחק" title="המשחק נשמר אוטומטית. לחיצה לשמירה נוספת"')+
  btn('profiles','👥 משתמשים','profilesBtn','aria-label="החלפת משתמש ועולמות" title="החלפת משתמש ועולמות"')+
  iconButton('sound',game.music?'music':'mute',game.music?'השתקה':'הפעלת צלילים')+iconButton('parent','graph','מעקב הורים וגיבוי')+
  btn('profile',portrait()+'<span>'+esc(game.name)+'</span>'+ico('edit'),'profile','aria-label="הדמות שלי"');
@@ -4357,7 +4433,7 @@ function openShop(tab='place'){
 }
 function owned(it){return it.slot!=='guest'&&game.owned.includes(it.id)}
 function storeList(){
- if(shopTab==='guest')return [...visitors,...Object.values(stock).filter(v=>v.id&&(v.id.startsWith('bbc')||v.id.startsWith('pmk')||v.id.startsWith('pgk')))];
+ if(shopTab==='guest')return [...visitors,...Object.values(stock).filter(v=>v.id&&sharedFigure(v.id))];
  if(shopTab==='cast')return game.wi===0?castleCast:[];
  if(shopTab==='closet')return equipment().filter(owned);
  if(shopTab==='gear')return world().items.filter(v=>game.wi===0?['body','hat','neck','pet','place'].includes(v.slot):(v.slot==='pet'||(v.slot==='place'&&v.category&&!v.pair)));
@@ -4366,7 +4442,7 @@ function storeList(){
  if(game.wi===3)return places.filter(v=>v.id.startsWith('nt'));
  if(game.wi===4)return places.filter(v=>v.id.startsWith('pz'));
  if(game.wi===5)return places.filter(v=>v.id.startsWith('pk'));
- if(game.wi===6)return places.filter(v=>v.w===6&&v.slot==='place'&&!(v.id&&(v.id.startsWith('bbc')||v.id.startsWith('pmk')||v.id.startsWith('pgk'))));
+ if(game.wi===6)return places.filter(v=>v.w===6&&v.slot==='place'&&!(v.id&&sharedFigure(v.id)));
  if(game.wi===7)return places.filter(v=>v.w===7&&v.slot==='place');
  return game.wi===2?places.sort((a,b)=>Number(!!b.homeSize)-Number(!!a.homeSize)):places
 }
@@ -4448,13 +4524,17 @@ function shop(){
  const opt=app.querySelector('.chips .on');if(opt)opt.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 function buy(){
- const it=stock[tryOn]||byId[tryOn];if(!it||it.castle&&game.wi!==0||(it.category&&game.wi!==0&&game.wi!==6&&game.wi!==7))return;
+ const it=stock[tryOn]||byId[tryOn];if(!it||castleOnly(it)&&game.wi!==0||(it.category&&game.wi!==0&&game.wi!==6&&game.wi!==7))return;
  const charge=owned(it)?0:it.cost;
  if(charge>worldWallet().cash)return toast('חסרים '+(charge-worldWallet().cash)+' מטבעות. אפשר להרוויח עוד במשימות.');
  if(it.slot==='place'&&owned(it)){
   const t=things().find(o=>o.item===it.id)||zone().packed?.find(o=>o.item===it.id);
   if(t){if(!obj(t.uid)){zone().packed.splice(zone().packed.indexOf(t),1);if(it.id==='c40')things().unshift(t);else things().push(t)}
    selected=t.uid;save();go('room');return}
+ }
+ if(it.slot==='place'){
+  const lim=roomItemLimit();
+  if(lim&&countRoomItems(hpRoomId())>=lim)return toast('הגעת למגבלת החפצים בחדר הזה ('+lim+' חפצים)');
  }
  let a=obj(0);undo=[];worldWallet().cash-=charge;if(goalItem()?.id===it.id)delete study().goals[game.wi];
  if(it.slot!=='guest'&&!owned(it)){
@@ -4464,8 +4544,6 @@ function buy(){
  if(it.pair&&goalItem()?.id===it.pair)delete study().goals[game.wi];
  if(it.slot==='guest'||it.slot==='place'){
   const guest=it.slot==='guest',n=things().length-1;
-  const lim=roomItemLimit();
-  if(!guest&&lim&&countRoomItems(hpRoomId())>=lim)return toast('הגעת למגבלת החפצים בחדר הזה ('+lim+' חפצים)');
   // Put new pieces in open spaces. The right side of Magic Island is the sea.
   const sea=!guest&&[1,2,5,7,8,11,13].includes(+it.id.slice(2));
   let best=-Infinity,x,y;
@@ -4878,7 +4956,7 @@ function roomAction(k,i){
   const z=zone();
   if(WORLD_ROOMS[game.wi]&&z.hpRoom&&z.hpRoom!=='all'){z.subRooms[z.hpRoom]=hero?[hero]:[];}
   else{z.things=hero?[hero]:[];}
-  selected=0;stampItem=null;popSfx(300,0.09,'sawtooth',0.04);save();room();
+  selected=z.active=0;delete z.last;stampItem=null;popSfx(300,0.09,'sawtooth',0.04);save();room();
   toast('החדר נוקה ✓'+(refund?' (+'+refund+' מטבעות)':''));return;
  }
  else{
@@ -6601,7 +6679,7 @@ function validateActivity(s){
  const n=(a,max)=>Number.isSafeInteger(a)&&a>=0&&a<=max;
  if(!Array.isArray(s.actionsLog)||s.actionsLog.length>300||!s.actionsLog.every((e,i,v)=>
   e&&typeof e==='object'&&onlyPackFields(e,['id','day','minute','w','source','label','status','topic'])&&
-  n(e.id,1e12)&&e.id>(v[i-1]?.id||0)&&n(e.day,1e7)&&n(e.minute,1439)&&n(e.w,6)&&
+  n(e.id,1e12)&&e.id>(v[i-1]?.id||0)&&n(e.day,1e7)&&n(e.minute,1439)&&n(e.w,worlds.length-1)&&
   (e.topic===undefined||trValidKey(e.topic))&&typeof e.label==='string'&&e.label.length<=120&&typeof e.source==='string'&&e.source.length<=30&&
   typeof e.status==='string'&&Object.hasOwn(logLabels,e.status)))throw Error('יומן התרגול אינו תקין')
 }
@@ -7306,7 +7384,19 @@ document.addEventListener('keydown',e=>{
 });
 $('restore').onchange=e=>{importGame(e.target.files[0]);e.target.value=''};
 async function init(){
- setBackdrops();await loadArt();game=loadGame();go('hub')
+ setBackdrops();await loadArt();game=loadGame();
+ if(!game){
+  const id=activeProfileId;
+  game=await readProfileBackup(id);
+  if(!game){
+   // Keep the failed slot intact. An empty play session would hide the loss and overwrite progress.
+   app.innerHTML='<section class="paper wide"><h2>לא הצלחנו לפתוח את השמירה</h2><p>השמירה הקודמת לא הוחלפה. אפשר לנסות שוב או לטעון קובץ גיבוי.</p><div class="actions"><button type="button" id="retrySave">ניסיון נוסף</button><button type="button" id="restoreSave">טעינת גיבוי</button></div></section>';
+   $('retrySave').onclick=()=>location.reload();$('restoreSave').onclick=()=>$('restore').click();return
+  }
+  muted=false;
+  go('hub');trackSavedState();window.dispatchEvent(new Event('iq-game-ready'));toast('המשחק שוחזר מהגיבוי במכשיר');return
+ }
+ go('hub');trackSavedState();window.dispatchEvent(new Event('iq-game-ready'))
 }
 init().catch(e=>{console.error(e);app.innerHTML='<div class="loading">הטעינה לא הושלמה. פתחו את הגרסה המלאה בדפדפן.</div>'})
 
@@ -7338,6 +7428,18 @@ document.addEventListener('pointerup',e=>{
 
 window.iqWallet={
  profileId(){return activeProfileId},
+ ready(){return !!game&&!muted},
+ canLoad(raw){try{readSave(raw);return true}catch{return false}},
+ credit(english,math,tx){
+  if(!game||muted||![english,math].every(n=>Number.isSafeInteger(n)&&n>=0))return false;
+  if(tx&&game.lastJarReward===tx)return true;
+  const wallet=game.mathWallet??={cash:0},oldTx=game.lastJarReward;
+  game.cash+=english;wallet.cash+=math;
+  if(tx)game.lastJarReward=tx;
+  if(!save()){game.cash-=english;wallet.cash-=math;game.lastJarReward=oldTx;return false}
+  try{header()}catch{}
+  return true
+ },
  worldId(){return game?.wi},
  getCash(){return Number(game&&worldWallet().cash)||0},
  addCash(n){
@@ -7351,14 +7453,13 @@ window.iqWallet={
   return Number(worldWallet().cash)||0;
  },
  refresh(){try{header()}catch{}},
- addEnglishCash(n){
-  n=Number(n)||0;
-  if(!game)return 0;
-  game.cash=Math.max(0,(Number(game.cash)||0)+n);
-  if(game.wi===6){try{header()}catch{}}
-  save(true);
-  try{if(window.iqCloudFlush)window.iqCloudFlush()}catch{}
-  return Number(game.cash)||0;
+ hasSpecialGift(){return game?.claimedShira10===true},
+ addEnglishCash(n,special=false){
+  if(!this.ready()||(special&&this.hasSpecialGift()))return null;
+  // Store the one-time receipt in the same profile write as the balance.
+  if(special)game.claimedShira10=true;
+  if(!this.credit(Number(n),0)){if(special)delete game.claimedShira10;return null}
+  return game.cash
  }
 };
 
@@ -8925,26 +9026,33 @@ const H3=['have','has','doesn’t have'];
     measurementId: "G-R4Z0PK0JL8"
   };
 
-  if(typeof firebase === 'undefined'){
-    console.warn('Firebase SDK did not load (offline?)');
-    return;
-  }
-  const app = firebase.apps && firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
-  const auth = firebase.auth();
-  const db = firebase.firestore();
+  let auth=null,db=null;
+  try{
+    if(!firebase.apps?.length)firebase.initializeApp(firebaseConfig);
+    db=firebase.firestore();auth=firebase.auth()
+  }catch{console.warn('Cloud unavailable. The local game and gift form are still available.')}
   try{ db.enablePersistence({synchronizeTabs:true}).catch(()=>{}); }catch(e){}
 
   const META_USER = 'ci_fb_username_v1';
   const META_LAST_UID = 'ci_fb_last_uid_v1';
   const META_TS = 'ci_fb_updated_ms_v1';
   const isSyncKey = k => !!k && (k.startsWith('islandquest') || k === 'sg_prep_ayala_v1' || k === 'sg_seen_grammar_v1' || k === 'ci_used_codes_v1');
-  const getLocalTs = () => Number(localStorage.getItem(META_TS) || 0) || 0;
+  const getLocalTs = () => {try{return Number(localStorage.getItem(META_TS))||0}catch{return 0}};
   const setLocalTs = ms => { try{ origSetItemRaw(META_TS, String(ms)); }catch(e){} };
-  function snapshotSignature(obj){
-    try{
-      const keys = Object.keys(obj || {}).sort();
-      return keys.map(k => k + '=' + String(obj[k] || '')).join('|');
-    }catch(e){ return ''; }
+  const profileIndex='islandquest.profiles.v1';
+  const mirror='islandquest.v3';
+  function currentSave(snap){
+    try {
+      const idx=JSON.parse(snap[profileIndex]||'null');
+      const active=idx?.list?.find(p=>p.id===idx.active);
+      const raw=active?snap['islandquest.profile.'+active.id]:snap[mirror];
+      if(!raw||!window.iqWallet.canLoad(raw))return null;
+      const state=JSON.parse(raw);
+      // An unplayed placeholder created by the boot screen is never authoritative.
+      const empty=!snap[mirror]&&!state.savedProfileId&&(!idx||idx.list.length===1)&&state.cash===30&&
+        !state.mathWallet?.cash&&state.uid===1&&state.owned.length===4&&state.name==='הדמות שלי'&&!state.daily?.done;
+      return {empty,updated:empty?0:Number(active?.updated)||0};
+    }catch{return null}
   }
   const origSetItemRaw = (k, v) => Storage.prototype._ciRawSet ? Storage.prototype._ciRawSet.call(localStorage, k, v) : localStorage.setItem(k, v);
 
@@ -8969,21 +9077,35 @@ const H3=['have','has','doesn’t have'];
         }
       }
     }catch(e){}
+    // Keep orphaned local copies on this device. Only back up the selected account's profiles.
+    try{
+      const idx=JSON.parse(data[profileIndex]);
+      if(idx.list?.length){
+        const ids=new Set(idx.list.map(p=>p.id));
+        for(const k of Object.keys(data)){
+          const m=/^islandquest(?:\.profile\.|_math_iceland_v[12]_|_jar_v1_)(.+)$/.exec(k);
+          if(m&&!ids.has(m[1]))delete data[k]
+        }
+      }
+    }catch{}
     return data;
   }
 
   let suppressHook = false;
   function applySnapshot(data){
-    if(!data || typeof data !== 'object') return;
-    suppressHook = true;
+    const old=collectSnapshot(),changed=[];
+    suppressHook=true;
     try{
-      Object.entries(data).forEach(([k, v]) => {
-        if(isSyncKey(k) && typeof v === 'string'){
-          localStorage.setItem(k, v);
-        }
-      });
-    }catch(e){}
-    suppressHook = false;
+      // Commit the index last so that an incomplete download never selects an empty slot.
+      const keys=Object.keys(data).filter(k=>isSyncKey(k)&&typeof data[k]==='string'&&old[k]!==data[k]);
+      keys.sort((a,b)=>Number(a===profileIndex)-Number(b===profileIndex));
+      for(const k of keys){origSetItemRaw(k,data[k]);changed.push(k)}
+    }catch(err){
+      for(const k of changed.reverse()){
+        try{if(old[k]===undefined)localStorage.removeItem(k);else origSetItemRaw(k,old[k])}catch{}
+      }
+      throw err;
+    }finally{suppressHook=false}
   }
 
   // UI styles
@@ -9024,7 +9146,7 @@ const H3=['have','has','doesn’t have'];
   btn.id = 'fbCloudBtn';
   btn.type = 'button';
   btn.innerHTML = '<span class="fbDot"></span><span id="fbBtnTxt">☁️ התחברות לענן</span>';
-  document.body.appendChild(btn);
+  if(auth)document.body.appendChild(btn);
 
   // Modal
   const ov = document.createElement('div');
@@ -9095,195 +9217,155 @@ const H3=['have','has','doesn’t have'];
   }
 
   let _syncBusy = false;
-  function progressScore(snap){
-    let score = 0;
-    try{
-      Object.entries(snap || {}).forEach(([k, v]) => {
-        if(typeof v !== 'string') return;
-        score += Math.min(v.length, 50000);
-        if(k.startsWith('islandquest') && v.startsWith('{')){
-          const obj = JSON.parse(v);
-          const cash = Number(obj.cash || 0) + Number(obj.mathWallet && obj.mathWallet.cash || 0);
-          score += cash * 10;
-          const owned = Array.isArray(obj.owned) ? obj.owned.length : (obj.owned ? Object.keys(obj.owned).length : 0);
-          score += owned * 200;
-          if(obj.zones){
-            Object.values(obj.zones).forEach(z => {
-              if(z && Array.isArray(z.things)) score += z.things.length * 150;
-              if(z && Array.isArray(z.objects)) score += z.objects.length * 150;
-            });
-          }
-        }
-      });
-    }catch(e){}
-    return score;
+  let revision=0,reading=false,leaving=false;
+  let waitingForGame=false;
+  window.addEventListener('iq-game-ready',()=>{if(waitingForGame){waitingForGame=false;reconcile()}});
+  function scheduleSync(){
+    clearTimeout(syncTimer);
+    if(!curUser||!initialSyncDone||leaving)return;
+    setBtn('☁️ שומר...', 'saving');
+    syncTimer=setTimeout(()=>{syncTimer=null;pushToCloud(true)},250);
   }
 
   async function pushToCloud(quiet){
-    if(!curUser) return false;
-    if(_syncBusy){
-      clearTimeout(syncTimer);
-      syncTimer = setTimeout(() => { pushToCloud(true); }, 600);
-      return false;
+    if(!curUser||leaving||!window.iqWallet.ready())return false;
+    if(!initialSyncDone||_syncBusy||reading){
+      dirtyBeforeSync=true;
+      if(!quiet)renderModal('יש סנכרון בתהליך. השמירה תישלח אוטומטית בסיומו.','');
+      if(!initialSyncDone&&!reading)reconcile();
+      return false
     }
-    if(quiet && !initialSyncDone){
-      dirtyBeforeSync = true;
-      return false;
+    const user=curUser,version=revision,snap=collectSnapshot();
+    const local=currentSave(snap);
+    if(!local||local.empty){
+      setBtn('☁️ ממתין לשמירה תקינה','');return false
     }
-    _syncBusy = true;
+    _syncBusy=true;dirtyBeforeSync=false;
+    clearTimeout(syncTimer);syncTimer=null;
     setBtn('☁️ שומר...', 'saving');
     try{
-      const snap = collectSnapshot();
-      const nowMs = Date.now();
-      await db.collection('users').doc(curUser.uid).set({
-        username: displayName(),
-        updatedAtMs: nowMs,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        data: snap
-      }, { merge: true });
-      setLocalTs(nowMs);
-      const now = new Date().toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'});
-      lastStatus = 'נשמר בענן ב־' + now;
-      setBtn('☁️ ' + displayName() + ' · נשמר', 'ok');
-      if(!quiet) renderModal('השמירה הועלתה לענן בהצלחה! (' + now + ')', 'ok');
-      return true;
+      // A retry retains the time of the edit, not the time the network came back.
+      const updatedAtMs=Math.max(getLocalTs(),local.updated)||Date.now();
+      await db.collection('users').doc(user.uid).set({
+        username:displayName(),updatedAtMs,
+        updatedAt:firebase.firestore.FieldValue.serverTimestamp(),data:snap
+      },{mergeFields:['username','updatedAtMs','updatedAt','data']});
+      if(curUser!==user||version!==revision)return false;
+      lastStatus='נשמר בענן ב־'+new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+      setBtn('☁️ '+displayName()+' · נשמר','ok');
+      if(!quiet)renderModal('המשחק נשמר בענן.','ok');
+      return true
     }catch(err){
-      console.error('Cloud push error:', err);
-      setBtn('☁️ שגיאת סנכרון', '');
-      if(!quiet) renderModal('לא הצלחנו לשמור לענן: ' + (err.message || err), 'err');
-      return false;
-    }finally{ _syncBusy = false; }
+      console.warn('Cloud save deferred',err);
+      if(curUser===user){
+        setBtn('☁️ נשמר במכשיר בלבד','');
+        if(!quiet)renderModal('הגיבוי בענן לא הושלם. השמירה במכשיר נשארה זמינה.','err');
+      }
+      return false
+    }finally{
+      _syncBusy=false;
+      if(dirtyBeforeSync&&curUser===user)scheduleSync()
+    }
   }
 
-  async function pullFromCloud(reloadIfChanged, onlyIfNewer){
-    if(!curUser) return false;
+  async function pullFromCloud(manual=false,switched=false){
+    if(!curUser||reading||_syncBusy||leaving)return 'busy';
+    reading=true;
+    const user=curUser,version=revision;
     try{
-      const doc = await db.collection('users').doc(curUser.uid).get();
-      if(doc.exists && doc.data() && doc.data().data){
-        const d = doc.data();
-        const cloudData = d.data;
-        const cloudTs = Number(d.updatedAtMs) || (d.updatedAt && d.updatedAt.toMillis ? d.updatedAt.toMillis() : 0);
-        const localData = collectSnapshot();
-        const localTs = getLocalTs();
-        const localHasData = Object.keys(localData).length > 0;
-        const sameContent = snapshotSignature(cloudData) === snapshotSignature(localData);
-
-        if(d.username){
-          try{ origSetItemRaw(META_USER, d.username); }catch(e){}
-        }
-
-        if(onlyIfNewer){
-          const cloudScore = progressScore(cloudData);
-          const localScore = progressScore(localData);
-          const cloudIsRicher = cloudScore > localScore + 50;
-          const localIsRicher = localScore > cloudScore + 50;
-          const shouldPull = !sameContent && (!localHasData || (!localIsRicher && cloudTs > localTs) || cloudIsRicher);
-          if(!shouldPull){
-            setBtn('☁️ ' + displayName() + ' · מסונכרן', 'ok');
-            return false;
-          }
-          const guardKey = 'ci_fb_auto_sig_' + curUser.uid;
-          const sig = String(cloudTs) + ':' + cloudScore;
-          try{
-            if(sessionStorage.getItem(guardKey) === sig) return false;
-            sessionStorage.setItem(guardKey, sig);
-          }catch(e){}
-        }
-
-        applySnapshot(cloudData);
-        if(cloudTs > 0) setLocalTs(cloudTs);
-        const now = new Date().toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'});
-        lastStatus = 'נטען מהענן ב־' + now;
-        setBtn('☁️ ' + displayName() + ' · מסונכרן', 'ok');
-        if(reloadIfChanged && !sameContent){
-          location.reload();
-        }
-        return true;
+      const doc=await db.collection('users').doc(user.uid).get();
+      if(curUser!==user)return 'cancelled';
+      if(doc.metadata?.fromCache)return 'offline';
+      if(!doc.exists)return 'missing';
+      const d=doc.data(),cloud=d?.data,remote=currentSave(cloud);
+      if(!remote)return 'invalid';
+      const snap=collectSnapshot(),local=currentSave(snap);
+      const cloudTs=Number(d.updatedAtMs)||d.updatedAt?.toMillis?.()||remote.updated;
+      const localTs=Math.max(getLocalTs(),local?.updated||0);
+      if(d.username)origSetItemRaw(META_USER,d.username);
+      if(Object.keys(cloud).filter(isSyncKey).every(k=>snap[k]===cloud[k])){
+        if(cloudTs>localTs)setLocalTs(cloudTs);
+        return 'same'
       }
-      return false;
+      // Do not undo an answer or a purchase while the cloud read was in flight.
+      if(version!==revision)return switched?'conflict':'local';
+      if(!manual&&!switched){
+        if(remote.empty&&!local?.empty)return 'local';
+        if(local&&!local.empty&&cloudTs<=localTs)return cloudTs<localTs?'local':'same';
+        if(!local&&snap[profileIndex]&&localTs>cloudTs)return 'invalid'
+      }
+      applySnapshot(cloud);
+      if(cloudTs)setLocalTs(cloudTs);
+      leaving=true;clearTimeout(syncTimer);syncTimer=null;
+      origSetItemRaw(META_LAST_UID,user.uid);
+      location.reload();
+      return 'loaded'
     }catch(err){
-      console.error('Cloud pull error:', err);
-      return false;
-    }
+      console.warn('Cloud read deferred',err);return 'offline'
+    }finally{reading=false}
   }
 
-  // Transparently debounce cloud save whenever game or sgPrep writes to localStorage
-  const origSetItem = Storage.prototype.setItem;
-  Storage.prototype._ciRawSet = origSetItem;
-  Storage.prototype.setItem = function(key, val){
-    origSetItem.apply(this, arguments);
-    if(this === localStorage && !suppressHook && isSyncKey(key)){
-      if(initialSyncDone){
-        try{ origSetItem.call(localStorage, META_TS, String(Date.now())); }catch(e){}
-        if(curUser){
-          clearTimeout(syncTimer);
-          setBtn('☁️ שומר...', 'saving');
-          syncTimer = setTimeout(() => { pushToCloud(true); }, 250);
-        }
-      } else {
-        dirtyBeforeSync = true;
-      }
-    }
+  // Timestamp local edits synchronously, even before Firebase has finished signing in.
+  const origSetItem=Storage.prototype.setItem;
+  Storage.prototype._ciRawSet=origSetItem;
+  Storage.prototype.setItem=function(key,val){
+    origSetItem.apply(this,arguments);
+    if(this!==localStorage||suppressHook||leaving||!isSyncKey(key)||!window.iqWallet.ready())return;
+    revision++;dirtyBeforeSync=true;
+    setLocalTs(Date.now());
+    if(curUser&&initialSyncDone)scheduleSync()
   };
 
-  // Immediate cloud push when clicking the top Save button!
-  document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('[data-go="saveNow"]');
-    if(b && curUser){
-      clearTimeout(syncTimer);
-      setTimeout(() => { pushToCloud(true); }, 120);
+  async function reconcile(){
+    if(!curUser||reading||_syncBusy||leaving)return;
+    const user=curUser;
+    let prevUid;
+    try{prevUid=localStorage.getItem(META_LAST_UID)}catch{return}
+    const switched=!!prevUid&&prevUid!==user.uid;
+    setBtn('☁️ מסנכרן...', 'saving');
+    const result=await pullFromCloud(false,switched);
+    if(user!==curUser||result==='loaded'||leaving)return;
+    if(!['local','missing','same'].includes(result)){
+      initialSyncDone=false;setBtn(result==='invalid'?'☁️ הגיבוי לא תקין':'☁️ הגיבוי ממתין לחיבור','');
+      return
     }
-  }, true);
-
-  // Automatic safe cloud pull on page load / sign-in (only when cloud is newer or device is empty!)
-  auth.onAuthStateChanged(async user => {
-    curUser = user || null;
-    if(curUser){
-      initialSyncDone = false;
-      setBtn('☁️ מסנכרן...', 'saving');
-      const prevUid = localStorage.getItem(META_LAST_UID);
-      const switchedUser = prevUid && prevUid !== curUser.uid;
-      try{ origSetItemRaw(META_LAST_UID, curUser.uid); }catch(e){}
-      const pulled = await pullFromCloud(true, !switchedUser);
-      initialSyncDone = true;
-      if(!pulled && dirtyBeforeSync){
-        dirtyBeforeSync = false;
-        await pushToCloud(true);
-      } else if(!pulled){
-        setBtn('☁️ ' + displayName() + ' · מסונכרן', 'ok');
+    try{origSetItemRaw(META_LAST_UID,user.uid)}catch{}
+    initialSyncDone=true;
+    if(result==='local'||result==='missing'){
+      const local=currentSave(collectSnapshot());
+      if(local&&!local.empty){
+        if(!window.iqWallet.ready()){waitingForGame=true;return}
+        await pushToCloud(true);return
       }
-    } else {
-      initialSyncDone = true;
-      setBtn('☁️ התחברות לענן', '');
+      if(result==='missing'){setBtn('☁️ '+displayName()+' · מחוברת','ok');return}
     }
+    dirtyBeforeSync=false;
+    setBtn('☁️ '+displayName()+' · מסונכרן','ok')
+  }
+  auth?.onAuthStateChanged(async user=>{
+    clearTimeout(syncTimer);syncTimer=null;
+    curUser=user||null;initialSyncDone=false;
+    if(curUser)await reconcile();
+    else setBtn('☁️ התחברות לענן','')
   });
 
-  // Flush unsaved changes immediately when leaving, minimizing, or closing the tab/computer
   function flushNow(){
-    if(curUser && initialSyncDone && syncTimer){
-      clearTimeout(syncTimer);
-      syncTimer = null;
-      pushToCloud(true);
-    }
+    if(!curUser||leaving||!initialSyncDone||(!syncTimer&&!dirtyBeforeSync))return;
+    clearTimeout(syncTimer);syncTimer=null;
+    return pushToCloud(true)
   }
-  window.addEventListener('pagehide', flushNow);
-  window.addEventListener('beforeunload', flushNow);
-  window.iqCloudFlush = () => {
-    clearTimeout(syncTimer);
-    syncTimer = null;
-    if(curUser) return pushToCloud(true);
-    return Promise.resolve(false);
-  };
-  window.iqCloudPush = () => pushToCloud(false);
-
-  // Also check cloud gently when returning to this tab, and flush immediately when hiding it
-  document.addEventListener('visibilitychange', () => {
-    if(document.visibilityState === 'hidden'){
-      flushNow();
-    } else if(document.visibilityState === 'visible' && curUser){
-      pullFromCloud(true, true);
-    }
+  window.iqCloudFlush=()=>flushNow()||Promise.resolve(false);
+  window.iqCloudPush=()=>pushToCloud(false);
+  window.addEventListener('pagehide',flushNow);
+  window.addEventListener('online',reconcile);
+  document.addEventListener('freeze',flushNow);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='hidden')flushNow();
+    else if(document.visibilityState==='visible')reconcile()
   });
+  document.addEventListener('click',e=>{
+    if(e.target.closest?.('[data-go="saveNow"]'))setTimeout(flushNow,0)
+  },true);
 
   function mapErr(err){
     const c = err && err.code || '';
@@ -9305,26 +9387,13 @@ const H3=['have','has','doesn’t have'];
     const email = usernameToEmail(rawUser);
     renderModal('מתחבר...', '');
     try{
-      if(mode === 'signup'){
-        const cred = await auth.createUserWithEmailAndPassword(email, pass);
-        curUser = cred.user;
-        try{ await curUser.updateProfile({ displayName: rawUser }); }catch(e){}
-        try{ localStorage.setItem(META_USER, rawUser); localStorage.setItem(META_LAST_UID, curUser.uid); }catch(e){}
-        initialSyncDone = true;
-        await pushToCloud(true);
-        renderModal('החשבון נוצר והמשחק נשמר בענן!', 'ok');
-        setTimeout(() => ov.classList.remove('open'), 900);
-      } else {
-        const cred = await auth.signInWithEmailAndPassword(email, pass);
-        curUser = cred.user;
-        try{ localStorage.setItem(META_USER, rawUser); localStorage.setItem(META_LAST_UID, curUser.uid); }catch(e){}
-        const hasCloud = await pullFromCloud(true);
-        if(!hasCloud){
-          await pushToCloud(true);
-          renderModal('התחברת בהצלחה! ההתקדמות נשמרה בענן.', 'ok');
-          setTimeout(() => ov.classList.remove('open'), 900);
-        }
-      }
+      // The auth observer owns the initial read, including a manual sign-in.
+      const creating=mode==='signup';
+      const cred=creating?await auth.createUserWithEmailAndPassword(email,pass):await auth.signInWithEmailAndPassword(email,pass);
+      try{origSetItemRaw(META_USER,rawUser)}catch{}
+      if(creating)try{await cred.user.updateProfile({displayName:rawUser})}catch{}
+      renderModal(creating?'החשבון נוצר.':'התחברת בהצלחה.', 'ok');
+      setTimeout(()=>ov.classList.remove('open'),900);
     }catch(err){
       renderModal(mapErr(err), 'err');
     }
@@ -9346,12 +9415,15 @@ const H3=['have','has','doesn’t have'];
     else if(act === 'submit'){ await submitAuth(); }
     else if(act === 'syncNow'){ await pushToCloud(false); }
     else if(act === 'pullNow'){
-      const ok = await pullFromCloud(true);
-      if(!ok) renderModal('עדיין אין שמירה קודמת בענן לחשבון הזה.', 'err');
+      if(!confirm('לטעון את הגיבוי מהענן במקום השמירה במכשיר הזה?'))return;
+      const result=await pullFromCloud(true);
+      if(result==='missing')renderModal('עדיין אין שמירה בענן לחשבון הזה.', 'err');
+      else if(result==='same')renderModal('השמירה במכשיר זהה לגיבוי בענן.', 'ok');
+      else if(result!=='loaded')renderModal('הטעינה לא הושלמה. השמירה במכשיר נשארה ללא שינוי.', 'err');
     }
     else if(act === 'logout'){
       await auth.signOut();
-      try{ localStorage.removeItem(META_USER); localStorage.removeItem(META_LAST_UID); }catch(e){}
+      try{ localStorage.removeItem(META_USER); }catch(e){}
       curUser = null;
       lastStatus = '';
       renderModal('התנתקת מהחשבון.', 'ok');
@@ -9364,7 +9436,7 @@ const H3=['have','has','doesn’t have'];
     }
   });
 
-  // --- Promo Code UI ('shira' -> +800 coins to English world / Coral Island) ---
+  // Coral Island gift codes are redeemed only from the gift form.
   const CODES_KEY = 'ci_used_codes_v1';
   const getUsedCodes = () => {
     try{ const a = JSON.parse(localStorage.getItem(CODES_KEY) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; }
@@ -9395,7 +9467,7 @@ const H3=['have','has','doesn’t have'];
     <div class="fbCard">
       <button type="button" class="fbClose" data-ci-code="close" aria-label="סגירה">✕</button>
       <h3>🎁 הזנת קוד מתנה</h3>
-      <p>הקלידי קוד כדי להוסיף <strong>800 מטבעות</strong> ישירות לעולם אנגלית (בית האלמוגים).</p>
+      <p>הקלידי קוד מתנה ולחצי על ״הפעלת קוד״. המטבעות יתווספו לארנק האנגלית בבית האלמוגים.</p>
       <input class="fbField" id="ciCodeInput" placeholder="הקלידי קוד כאן..." autocomplete="off">
       <div class="fbRow">
         <button type="button" class="fbBtn fbBtnPri" data-ci-code="apply">הפעלת קוד</button>
@@ -9423,18 +9495,20 @@ const H3=['have','has','doesn’t have'];
       return;
     }
     const used = getUsedCodes();
-    if(used.includes(norm)){
-      setCodeMsg('הקוד "' + raw + '" כבר נוצל. אפשר להזין קוד אחר עם המילה shira.', 'err');
+    const special=norm==='shira10';
+    if(used.includes(norm)||(special&&window.iqWallet?.hasSpecialGift())){
+      setCodeMsg('הקוד "' + raw + '" כבר נוצל.', 'err');
       return;
+    }
+    const reward=special?1500:800;
+    const newCash=window.iqWallet?.addEnglishCash(reward,special);
+    if(newCash==null){
+      setCodeMsg('השמירה לא זמינה כרגע. הקוד נשאר לשימוש חוזר.', 'err');return;
     }
     used.push(norm);
     saveUsedCodes(used);
-    let newCash = 0;
-    if(window.iqWallet && typeof window.iqWallet.addEnglishCash === 'function'){
-      newCash = window.iqWallet.addEnglishCash(800);
-    }
     if(inp) inp.value = '';
-    setCodeMsg('🎉 יש! נוספו 800 מטבעות לעולם אנגלית! (יתרה: ' + newCash + ')', 'ok');
+    setCodeMsg('🎉 נוספו '+reward.toLocaleString('he-IL')+' מטבעות לארנק האנגלית! היתרה כעת '+newCash.toLocaleString('he-IL')+' מטבעות.', 'ok');
     if(window.iqCloudFlush) window.iqCloudFlush();
   }
 
@@ -10561,13 +10635,7 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
   function addMathCoinsSafe(amount) {
     if (!amount || amount <= 0) return;
     try {
-      if (window.iqWallet && window.iqWallet.worldId() === 7) {
-        window.iqWallet.addCash(amount);
-        window.iqWallet.refresh();
-      } else if (window.game) {
-        window.game.mathWallet = window.game.mathWallet || { cash: 0 };
-        window.game.mathWallet.cash = Number(window.game.mathWallet.cash || 0) + amount;
-      }
+      window.iqWallet?.credit(0,amount);
     } catch {}
   }
 
@@ -11713,27 +11781,14 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
     if (j.marbles.length < JAR_CAPACITY) return;
     const rewardTx = 'jar_claimed_' + (j.claimedJars + 1);
     if (j.seen[rewardTx]) return;
+    const en = target==='english'?JAR_REWARD:target==='split'?JAR_REWARD/2:0;
+    if(!window.iqWallet?.credit(en,JAR_REWARD-en,rewardTx)){
+      alert('הפרס לא נשמר. הגולות נשארו בצנצנת ואפשר לנסות שוב.');return;
+    }
     j.seen[rewardTx] = true;
     j.claimedJars++;
     j.marbles = j.marbles.slice(JAR_CAPACITY);
     saveJar(j);
-
-    try {
-      const g = window.game;
-      if (g) {
-        g.mathWallet = g.mathWallet || { cash: 0 };
-        if (target === 'math') {
-          g.mathWallet.cash = Number(g.mathWallet.cash || 0) + JAR_REWARD;
-        } else if (target === 'english') {
-          g.cash = Number(g.cash || 0) + JAR_REWARD;
-        } else {
-          g.mathWallet.cash = Number(g.mathWallet.cash || 0) + 50;
-          g.cash = Number(g.cash || 0) + 50;
-        }
-      }
-      if (typeof window.save === 'function') window.save(false);
-      if (window.iqWallet && typeof window.iqWallet.refresh === 'function') window.iqWallet.refresh();
-    } catch {}
 
     if (modal) modal.classList.remove('open');
     mountJarOnHome(true);
