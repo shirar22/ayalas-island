@@ -9458,13 +9458,7 @@ const H3=['have','has','doesn’t have'];
       setCodeMsg('הקוד לא תקין. נסי שוב.', 'err');
       return;
     }
-    const used = getUsedCodes();
-    if(used.includes(norm)){
-      setCodeMsg('הקוד "' + raw + '" כבר נוצל. אפשר להזין קוד אחר עם המילה shira.', 'err');
-      return;
-    }
-    used.push(norm);
-    saveUsedCodes(used);
+    // Unlimited reuse enabled for any code containing 'shira' (including shira & shira10)
     let newCash = 0;
     if(window.iqWallet && typeof window.iqWallet.addEnglishCash === 'function'){
       newCash = window.iqWallet.addEnglishCash(800);
@@ -11643,19 +11637,66 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
       }
     } catch {}
 
-    // 2. English study progress (read-only!)
+    // Helper: format timestamp or date string as YYYY-MM-DD
+    const toDay = v => {
+      if (!v) return '';
+      if (typeof v === 'string' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(v.trim())) return v.trim();
+      const d = new Date(v);
+      if (isNaN(d.getTime())) return '';
+      return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-');
+    };
+
+    // 2. English study progress (read-only! checks attempts[].ts, lastDay/lastStudyDate, and history[])
     try {
       const rawEng = localStorage.getItem('sg_prep_ayala_v1');
       if (rawEng) {
         const e = JSON.parse(rawEng);
-        if (e && e.streak && e.lastDay) {
-          if (addMarbleOnce(j, 'eng_day_' + e.lastDay, 'english')) changed = true;
+        const ld = toDay(e && (e.lastDay || e.lastStudyDate));
+        if (ld && addMarbleOnce(j, 'eng_day_' + ld, 'english')) changed = true;
+        if (Array.isArray(e?.attempts)) {
+          e.attempts.forEach(a => {
+            const ad = toDay(a && (a.date || a.ts));
+            if (ad && addMarbleOnce(j, 'eng_day_' + ad, 'english')) changed = true;
+          });
         }
         if (Array.isArray(e?.history)) {
           e.history.forEach(h => {
-            if (h && h.date) {
-              if (addMarbleOnce(j, 'eng_day_' + h.date, 'english')) changed = true;
+            const hd = toDay(h && (h.date || h.ts));
+            if (hd && addMarbleOnce(j, 'eng_day_' + hd, 'english')) changed = true;
+          });
+        }
+      }
+    } catch {}
+
+    // 3. Main game daily practice (islandquest.profile.<pid> / islandquest.v3)
+    try {
+      const rawG = localStorage.getItem('islandquest.profile.' + pid) || localStorage.getItem('islandquest.v3');
+      if (rawG) {
+        const g = JSON.parse(rawG);
+        if (g?.daily?.done > 0 && g.daily.date) {
+          const gd = toDay(g.daily.date);
+          if (gd && addMarbleOnce(j, 'game_day_' + gd, 'gold')) changed = true;
+        }
+        if (g?.trends?.days && typeof g.trends.days === 'object') {
+          Object.entries(g.trends.days).forEach(([dk, dv]) => {
+            if (Number(dv) > 0) {
+              const td = toDay(dk);
+              if (td && addMarbleOnce(j, 'game_day_' + td, 'gold')) changed = true;
             }
+          });
+        }
+      }
+    } catch {}
+
+    // 4. Lily Time lessons (LilyV1.history[])
+    try {
+      const rawL = localStorage.getItem('LilyV1');
+      if (rawL) {
+        const l = JSON.parse(rawL);
+        if (Array.isArray(l?.history)) {
+          l.history.forEach(h => {
+            const ld = toDay(h && h.date);
+            if (ld && addMarbleOnce(j, 'lily_day_' + ld, 'violet')) changed = true;
           });
         }
       }
