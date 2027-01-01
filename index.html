@@ -12623,7 +12623,7 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
     if (!val || (!val.text && !val.emotion)) delete storyData[k];
     else storyData[k] = val;
     saveStory(storyData);
-    renderBubbles();
+    renderBubbles(true);
   }
 
   function playChime(type) {
@@ -12755,59 +12755,84 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
     EMOTIONS.forEach(e => el.classList.remove('ps-anim-' + e.id));
   }
 
-  function renderBubbles() {
+  let _psRendering = false;
+  let _lastBubbleSig = '';
+
+  function renderBubbles(force = false) {
+    if (_psRendering) return;
     const ground = document.getElementById('ground');
-    if (!ground) return;
-    const layer = ensureBubbleLayer();
-    if (!layer) return;
+    if (!ground) { _lastBubbleSig = ''; return; }
     const gRect = ground.getBoundingClientRect();
     if (!gRect.width || !gRect.height) return;
 
     const things = ground.querySelectorAll('.thing[data-uid]');
-    const frag = document.createDocumentFragment();
+    const items = [];
+    let sig = roomKey() + '|';
     things.forEach(el => {
       const uid = el.getAttribute('data-uid');
       const st = getItemStory(uid);
-      clearAnimClasses(el);
-      if (!st || (!st.text && !st.emotion)) return;
-      if (st.emotion && EMO_MAP[st.emotion]) {
-        el.classList.add('ps-anim-' + st.emotion);
+      const hasStory = !!(st && (st.text || st.emotion));
+      if (!hasStory) {
+        if (el.dataset.psEmo) {
+          clearAnimClasses(el);
+          delete el.dataset.psEmo;
+        }
+        return;
       }
       const r = el.getBoundingClientRect();
-      const cx = ((r.left + r.width / 2) - gRect.left) / gRect.width * 100;
-      const topY = Math.max(8, (r.top - gRect.top) / gRect.height * 100 - 1.2);
-      const anchor = document.createElement('div');
-      anchor.className = 'ps-anchor';
-      anchor.style.left = Math.min(92, Math.max(8, cx)) + '%';
-      anchor.style.top = topY + '%';
-      if (st.text) {
-        const b = document.createElement('div');
-        b.className = 'ps-bubble' + (st.mode === 'thought' ? ' thought' : '');
-        b.textContent = st.text;
-        anchor.appendChild(b);
-      }
-      if (st.emotion && EMO_MAP[st.emotion]) {
-        const em = document.createElement('div');
-        em.className = 'ps-emo-badge';
-        em.textContent = EMO_MAP[st.emotion].emoji;
-        anchor.appendChild(em);
-      }
-      frag.appendChild(anchor);
+      const cx = Math.round(Math.min(92, Math.max(8, ((r.left + r.width / 2) - gRect.left) / gRect.width * 100)) * 10) / 10;
+      const topY = Math.round(Math.max(8, (r.top - gRect.top) / gRect.height * 100 - 1.2) * 10) / 10;
+      sig += uid + ':' + cx + ',' + topY + ',' + (st.emotion || '') + ',' + (st.mode || '') + ',' + (st.text || '') + ';';
+      items.push({ el, st, cx, topY });
     });
-    layer.innerHTML = '';
-    layer.appendChild(frag);
+
+    if (!force && sig === _lastBubbleSig) return;
+    _lastBubbleSig = sig;
+
+    _psRendering = true;
+    try {
+      const layer = ensureBubbleLayer();
+      if (!layer) return;
+      const frag = document.createDocumentFragment();
+      items.forEach(({ el, st, cx, topY }) => {
+        const wantEmo = (st.emotion && EMO_MAP[st.emotion]) ? st.emotion : '';
+        if (el.dataset.psEmo !== wantEmo) {
+          clearAnimClasses(el);
+          if (wantEmo) el.classList.add('ps-anim-' + wantEmo);
+          el.dataset.psEmo = wantEmo;
+        }
+        const anchor = document.createElement('div');
+        anchor.className = 'ps-anchor';
+        anchor.style.left = cx + '%';
+        anchor.style.top = topY + '%';
+        if (st.text) {
+          const b = document.createElement('div');
+          b.className = 'ps-bubble' + (st.mode === 'thought' ? ' thought' : '');
+          b.textContent = st.text;
+          anchor.appendChild(b);
+        }
+        if (wantEmo) {
+          const em = document.createElement('div');
+          em.className = 'ps-emo-badge';
+          em.textContent = EMO_MAP[wantEmo].emoji;
+          anchor.appendChild(em);
+        }
+        frag.appendChild(anchor);
+      });
+      layer.textContent = '';
+      layer.appendChild(frag);
+    } finally {
+      _psRendering = false;
+    }
   }
 
-  // Continuously sync bubble positions gently when room is active
-  let rafTick = 0;
-  function keepBubblesSynced() {
-    if (document.getElementById('ground')) {
-      rafTick++;
-      if (rafTick % 6 === 0) renderBubbles();
-    }
-    requestAnimationFrame(keepBubblesSynced);
-  }
-  requestAnimationFrame(keepBubblesSynced);
+  // Only check bubble positions every 250ms when the current room actually has bubbles
+  setInterval(() => {
+    if (!document.getElementById('ground')) return;
+    const prefix = roomKey() + ':';
+    const any = Object.keys(storyData).some(k => k.startsWith(prefix));
+    if (any || _lastBubbleSig.includes(';')) renderBubbles(false);
+  }, 250);
 
   // ---------- Floating Speech & Emotion Panel ----------
   let panel = null;
@@ -12895,7 +12920,7 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
       saveStory(storyData);
       panel.querySelector('#psTextInput').value = '';
       draftEmotion = '';
-      renderBubbles();
+      renderBubbles(true);
       syncPanelUi();
     };
     return panel;
@@ -13291,20 +13316,36 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
     return dock;
   }
 
+  let _lastInRoom = null;
   function mountRoomButtons() {
     const inRoom = !!document.querySelector('#app .play #ground');
     const dock = ensureStoryDock();
-    dock.style.display = inRoom ? 'flex' : 'none';
-    if (!inRoom) {
-      if (panel) panel.classList.remove('open');
-      return;
+    if (_lastInRoom !== inRoom) {
+      _lastInRoom = inRoom;
+      dock.style.display = inRoom ? 'flex' : 'none';
+      if (!inRoom) {
+        _lastBubbleSig = '';
+        if (panel) panel.classList.remove('open');
+        return;
+      }
+      renderBubbles(true);
     }
-    renderBubbles();
   }
 
   const appEl = document.getElementById('app');
   if (appEl) {
-    new MutationObserver(() => mountRoomButtons()).observe(appEl, { childList: true, subtree: true });
+    new MutationObserver(mutations => {
+      if (_psRendering) return;
+      // Ignore our own bubble layer mutations so we can NEVER loop!
+      const relevant = mutations.some(m => {
+        const t = m.target;
+        if (!t) return false;
+        if (t.id === 'psBubbleLayer') return false;
+        if (t.closest && t.closest('#psBubbleLayer')) return false;
+        return true;
+      });
+      if (relevant) mountRoomButtons();
+    }).observe(appEl, { childList: true });
   }
   loadComics().then(() => mountRoomButtons());
   mountRoomButtons();
