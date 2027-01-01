@@ -90,7 +90,7 @@ function links(back){
 }
 function home(){
  sub='';run=null;
- layout('home','<div class="kicker">זמן עם לילי</div><h2>על מה תרצי שנלמד היום?</h2><div id="subjects">'+Object.keys(titles).map(k=>button('<i>'+marks[k]+'</i><span><strong>'+titles[k]+'</strong><small>'+(db.sessions[k]?'יש שיעור להמשך':k==='gift'?'כיתה ו׳':'כיתות ה׳–ו׳')+'</small></span>','subject:'+k,'')).join('')+'</div>', '<span class="lilyCoinBadge">🪙 '+getLilyWallet().coins+'</span>' + button(Local.ready?'✓ מחוברת למק':'חיבור למק','pairMac','ghost') + links());
+ layout('home','<div class="kicker">זמן עם לילי</div><h2>על מה תרצי שנלמד היום?</h2><div id="subjects">'+Object.keys(titles).map(k=>button('<i>'+marks[k]+'</i><span><strong>'+titles[k]+'</strong><small>'+((db.sessions[k]||k==='math'&&db.frac46?.open)?'יש שיעור להמשך':k==='gift'?'כיתה ו׳':'כיתות ה׳–ו׳')+'</small></span>','subject:'+k,'')).join('')+'</div>', '<span class="lilyCoinBadge">🪙 '+getLilyWallet().coins+'</span>' + button(Local.ready?'✓ מחוברת למק':'חיבור למק','pairMac','ghost') + links());
 }
 const grade=()=>db.grades[sub];
 const topics=()=>School.map[sub+grade()];
@@ -102,7 +102,7 @@ function hub(s=sub){
  const chips=gift?'<p class="mini">תרגול מקורי לקראת כיתה ו׳ • שישה תחומי חשיבה</p><div class="row" style="margin:8px 0 12px">'+button('📚 8 מבחני מחוננים מלאים לכיתה ו׳ (480 שאלות)','g6exams','gold')+'</div>':'<div class="row small">'+[5,6].map(g=>button('כיתה '+(g===5?'ה׳':'ו׳'),'grade:'+g,g===grade()?'gold':'ghost')).join('')+'</div>';
  const current=resume?button('להמשיך · '+E(resume.title),'resume','gold mini'):'';
  const taskList=topics().map(([id,title])=>button(E(title),'learn:'+id,'light')).join('');
- layout('hub','<h2>'+E(titles[s])+'</h2>'+chips+current+'<div class="two">'+taskList+'</div><div class="row mini">'+button('＋  מה למדנו היום?','prepare','gold')+(courses.length?button('השיעורים שלי','courses'):'')+(gift?button('מבחן תרגול קצר','test'):'')+'</div>',links(['לכל המקצועות','home']));
+ layout('hub','<h2>'+E(titles[s])+'</h2>'+chips+(s==='math'?Trail.banner():'')+current+'<div class="two">'+taskList+'</div><div class="row mini">'+button('＋  מה למדנו היום?','prepare','gold')+(courses.length?button('השיעורים שלי','courses'):'')+(gift?button('מבחן תרגול קצר','test'):'')+'</div>',links(['לכל המקצועות','home']));
 }
 function overview(id,exam=false){
  const info=typeof id==='string'?School.make(id):id;
@@ -133,6 +133,7 @@ function resume(){closePanel();run=db.sessions[sub];run.minutes??=45;db.grades[s
 const here=()=>run.blocks[run.part],task=()=>here().qs[run.pos];
 const lessonNav=()=>button('›  עצירה ושמירה','stop')+button('הפסקה','pause','push')+(!run.exam?button('לשאול את לילי','ask','pine'):'');
 function badge(){
+ if(run.path)return Trail.badge();
  return '<div class="badge"><span>'+E(here().title)+'</span><span class="progress">'+run.blocks.map((_,i)=>'<i class="'+(i<=run.part?'done':'')+'"></i>').join('')+'</span><span>'+(run.part+1)+' מתוך '+run.blocks.length+'</span></div>';
 }
 function pet(id,size){
@@ -145,6 +146,7 @@ function drawBar(n,d,pick=false){
  return html+'</div>';
 }
 function picture(t){
+ if(run?.path)return Trail.model(t);
  const p=t.pic;
  if(t.pets)return '<div class="pets">'+t.pets.map((id,i)=>t.type==='pickpets'?button(pet(id,5.7),'mark:'+i,run.sel.includes(i)?'selected':'','aria-pressed="'+run.sel.includes(i)+'"'):'<span>'+pet(id,5.7)+'</span>').join('')+'</div>';
  if(!p)return '';
@@ -157,8 +159,10 @@ function picture(t){
 }
 function display(){
  if(run.phase==='break')return pause(true);
+ if(run.path)Trail.hydrate();
  const b=here(),t=task(),head=badge(),nav=lessonNav();
  if(run.phase==='teach'){
+  if(run.path)return Trail.lesson(head,nav);
   let vis=run.id==='fraction'&&!b.checkIn&&(b.unit??run.part)<2?drawBar(1,4):run.id==='fraction'&&!b.checkIn&&(b.unit??run.part)===2?'<div class="pets">'+['14-01','13-01','15-01','14-04'].map(x=>'<span>'+pet(x,5.1)+'</span>').join('')+'</div>':'';
   layout('lesson',head+'<h2>'+E(b.title)+'</h2>'+vis+'<p>'+format(b.teach)+'</p>'+(b.reading?'<p class="read" dir="auto">'+E(b.reading)+'</p>':'')+button('בואי ננסה','ready','gold'),nav);return;
  }
@@ -166,20 +170,22 @@ function display(){
  const expr=t.expr?'<div class="expr">'+format(t.expr)+'</div>':'';
  const ask='<div class="q" dir="auto">'+format(t.ask)+'</div>';
  if(run.phase==='feedback'){
+   if(run.path)return Trail.feedback(head,nav);
    const log=run.log.at(-1);
    layout('lesson',head+'<h2>'+(log.revealed?'נפתור יחד':log.repeat?'הצלחת בחזרה!':log.help?'מצאת את הדרך!':'בדיוק, איילה!')+'</h2>'+ask+'<div class="expr">'+format(t.type==='pickpets'?'✓':t.type==='mark'?t.a+'/'+t.pic.d:t.a)+'</div><p>'+format(t.why)+'</p>'+button(run.pos===b.qs.length-1?'סיימתי את החלק הזה':'לשאלה הבאה','next','gold'),nav);return;
  }
  let interactive=['mark','pickpets'].includes(t.type), answer;
- if(t.choices)answer='<div class="'+(t.arrows?'row arr':t.choices.length===4?'opts':'row small')+'">'+t.choices.map((v,i)=>button(format(v),'choose:'+i,'light','dir="auto"')).join('')+'</div>';
- else answer='<form id="answerForm" class="row">'+(interactive?'':'<input class="answer '+(t.short?'short':'')+'" id="value" dir="'+(t.lang==='en'||t.type==='fraction'||/^-?[\d.]+$/.test(t.a)?'ltr':'auto')+'" value="'+E(run.raw)+'" placeholder="'+(t.type==='fraction'?'מונה / מכנה':t.lang==='en'?'Your answer':'התשובה שלי')+'" autocomplete="off" aria-label="תשובה" maxlength="160">')+'<button class="gold">'+(run.exam?'שמירה והמשך':'בדיקה')+'</button></form>';
- const help=run.exam?'':(coachSteps(t).length?button('צעד־צעד','guide','ghost'):'')+button('רמז','hint','ghost')+button('קשה לי','hard','ghost')+(run.attempt>0?button('פתרון יחד','reveal','ghost'):'');
- let piece='<div class="actions row"><span>'+(run.pos+1)+' מתוך '+b.qs.length+'</span>'+help+'</div>';
- layout('lesson',head+story+expr+picture(t)+ask+answer+(run.feedback?'<div class="notice" role="status">'+format(run.feedback)+'</div>':'')+piece,nav);
+ if(t.form==='sign')answer='<div class="signs46" dir="ltr">'+t.choices.map((v,i)=>button(E(v),'choose:'+i,'light','dir="ltr" aria-label="'+['קטן מ','שווה ל','גדול מ'][i]+'"')).join('')+'</div>';
+ else if(t.choices)answer='<div class="'+(t.arrows?'row arr':t.choices.length===4?'opts':'row small')+'">'+t.choices.map((v,i)=>button(format(v),'choose:'+i,'light','dir="auto"')).join('')+'</div>';
+ else answer='<form id="answerForm" class="row">'+(interactive?'':'<input class="answer '+(t.short?'short':'')+'" id="value" dir="'+(t.lang==='en'||t.type==='fraction'||/^-?[\d.]+$/.test(t.a)?'ltr':'auto')+'" value="'+E(run.raw)+'" placeholder="'+(t.form==='int'?'מספר שלם':t.form==='mixed'?(t.a==='2 1/3'?'1 1/2':'2 1/3'):t.form==='value'?'מספר או שבר':t.type==='fraction'?'מונה / מכנה':t.lang==='en'?'Your answer':'התשובה שלי')+'" autocomplete="off" aria-label="תשובה" maxlength="160">')+'<button class="gold">'+(run.exam?'שמירה והמשך':'בדיקה')+'</button></form>';
+ const help=run.exam?'':(run.path==='check'?button('עוד לא למדתי','frSkip','ghost'):'')+(coachSteps(t).length?button('צעד־צעד','guide','ghost'):'')+button('רמז','hint','ghost')+button('קשה לי','hard','ghost')+(run.attempt>0?button('פתרון יחד','reveal','ghost'):'');
+ let piece=run.path?'<div class="actions row">'+help+'</div>':'<div class="actions row"><span>'+(run.pos+1)+' מתוך '+b.qs.length+'</span>'+help+'</div>';
+ layout(run.path?'lesson trial46':'lesson',head+story+expr+picture(t)+ask+answer+(run.feedback?'<div class="notice" role="status">'+format(run.feedback)+'</div>':'')+piece,nav);
  if($('value')){$('value').oninput=e=>{run.raw=e.target.value;persist()};$('value').focus({preventScroll:true})}
  if(board.scrollHeight>board.clientHeight+5){board.style.gap='.4cqw';board.style.paddingBlock='.4cqw'}else{board.style.gap='';board.style.paddingBlock=''}
 }
 function resetQuestion(){
- Object.assign(run,{phase:'ask',sel:[],raw:'',response:'',attempt:0,hints:0,feedback:'',assisted:false,reason:'',guidedErrors:[],tries:[]});
+ Object.assign(run,{phase:'ask',sel:[],raw:'',response:'',attempt:0,hints:0,feedback:'',assisted:false,reason:'',guidedErrors:[],tries:[],skipped:false,sameParts:false});
 }
 function helpMe(mode){
  if(run.exam||run.phase!=='ask')return;
@@ -191,19 +197,26 @@ function submit(v,show=false){
  if(run.phase!=='ask'||(show&&run.exam))return;
  const t=task();
  if(!show&&!String(v).trim()){note('בואי נבחר תשובה אחת.');return}
- const ok=!show&&School.check(t,v),raw=Array.isArray(v)?v.map(x=>x+1).join(', '):String(v);
+ const checked=run.path&&!show?Fractions.evaluate(t,v):null;
+ const ok=!show&&(checked?checked.ok:School.check(t,v)),raw=Array.isArray(v)?v.map(x=>x+1).join(', '):String(v);
  if(!ok&&!show&&!run.exam){
    run.attempt++;run.tries.push(raw);run.raw='';run.assisted=true;
    const flipped=t.type==='fraction'&&String(v).trim()===t.a.split('/').reverse().join('/');
    if(flipped)run.reason='הבחנה בין מונה למכנה';
    run.feedback=flipped?'זיהית את שני המספרים. מספר החלקים בשלם נכתב למטה.':run.attempt===1?'ננסה צעד קטן. '+t.hint:'ננסה שוב יחד? אפשר לבחור ״פתרון יחד״.';
+   if(checked){run.feedback=checked.msg;run.reason=checked.reason}
    persist();display();if(run.attempt===2)guide();return;
  }
- const key=sub+':'+run.grade+':'+skillOf(t),sig=Daily.signature(t);
+ const key=sub+':'+run.grade+':'+skillOf(t),sig=run.path?Fractions.signature(t):Daily.signature(t);
  const prior=db.practice[key]||[];
- const repeat=!!(t.review||prior.some(q=>Daily.signature(q)===sig)||run.log.some(l=>l.sig===sig));
+ const repeat=run.path?Trail.data().stats[t.topic]?.last.includes(sig)===true:!!(t.review||prior.some(q=>Daily.signature(q)===sig)||run.log.some(l=>l.sig===sig));
  const result={sub,grade:run.grade,title:run.title,skill:skillOf(t),ask:t.ask,a:t.a,expr:t.expr,reading:t.reading,why:t.why,raw,ok,help:run.assisted||show||repeat,revealed:show,miss:run.attempt,at:Date.now(),reason:run.reason,guidedErrors:run.guidedErrors,repeat,sig,checkIn:!!here().checkIn,unit:t.unit};
+ if(run.path){
+   result.topic=t.topic;result.art=t.art;result.skipped=!!run.skipped;
+   Trail.received(t,result);
+ }
  run.log.push(result);
+ if(!run.path){
  let stat=db.stats[key]??={independent:0,attempted:0,helped:0,review:0};
  if(repeat)stat.repeats=(stat.repeats||0)+1;
  else{
@@ -214,12 +227,13 @@ function submit(v,show=false){
    db.practice[key]=[saved,...prior.filter(q=>Daily.signature(q)!==sig)].slice(0,4);
    if(!repeat)stat.review++;
  }else if(!run.exam&&prior.length)db.practice[key]=prior.slice(1);
+ }
  if(run.exam){
    if(ok)run.heldCoins=(run.heldCoins||0)+10;
    next();return
  }
- if(ok&&!repeat)addLilyCoins(result.help?5:10,result.help?'מצאת את הדרך':'כל הכבוד!');
- if(result.help&&!repeat&&!here().checkIn&&run.minutes>15&&here().qs.filter(x=>x.review).length<2){
+ if(ok&&!repeat&&run.path!=='check')addLilyCoins(result.help?5:10,result.help?'מצאת את הדרך':'כל הכבוד!');
+ if(!run.path&&result.help&&!repeat&&!here().checkIn&&run.minutes>15&&here().qs.filter(x=>x.review).length<2){
    here().qs.push({...t,review:true});
  }
  run.phase='feedback';persist();display();
@@ -233,6 +247,7 @@ function next(){
    run.phase=run.exam||here().quick?'ask':prev.checkIn||(run.minutes||45)<=15||run.part%2===1&&run.blocks.length>5?'teach':'break';
    if(prev.checkIn)note(run.nextHelp?'נתרגל יחד את ״'+run.nextHelp+'״.':'כבר הצלחת בכוחות עצמך. נתקדם לתרגול.');
  }else resetQuestion();
+ if(run.path)Trail.hydrate();
  persist();display();
 }
 function pause(automatic=false){
@@ -240,8 +255,9 @@ function pause(automatic=false){
  layout('pause','<div class="kicker">רגע לעצמך</div><h2>'+msg+'</h2><p>אפשר לקום, לשתות מים או לסדר את הבית.</p><div class="row">'+button('לבית של איילה','house','light')+button('נמשיך','continue','gold')+'</div>',button('לשמור ולצאת','stop'));
 }
 function finish(){
- const done={version:45,title:run.title,grade:run.grade,sub,date:Date.now(),seconds:run.seconds,log:run.log,exam:run.exam};
+ const done={version:run.path?46:45,path:run.path,title:run.title,grade:run.grade,sub,date:Date.now(),seconds:run.seconds,log:run.log,exam:run.exam};
  db.history.unshift(done);db.history.length=Math.min(60,db.history.length);
+ if(run.path){Trail.finishPath(done);return}
  const held=run.heldCoins||0;delete db.sessions[sub];run=null;persist();
  addLilyCoins(done.exam?50+held:30, done.exam?'בונוס סיום מבחן':'בונוס סיום שיעור');
  const count=done.log.filter(l=>l.ok&&!l.help).length;
@@ -249,14 +265,14 @@ function finish(){
 }
 function details(i){
  const d=db.history[i];if(!d)return;
- panel(d.title,(d.version===45?coachReport([d]):'')+d.log.map((l,j)=>'<details class="card"><summary>'+(j+1)+'. '+E(l.skill)+' · '+(l.revealed?'פתרון יחד':l.repeat&&l.ok?'הצלחתי בחזרה':l.ok?(l.help?'הצלחתי בעזרה':'פתרתי לבד'):'כדאי לחזור')+'</summary><p>'+format(l.reading||'')+' '+format(l.ask)+'</p><p dir="ltr">'+format(l.expr||'')+'</p><p>התשובה שלי · '+E(l.raw||'פתרון יחד')+'</p><p>פתרון · '+format(l.a)+'</p><p>'+format(l.why)+'</p></details>').join('')+button('סגירה','close','pine'));
+ panel(d.title,(d.version>=45&&d.path!=='check'?coachReport([d]):'')+d.log.map((l,j)=>'<details class="card"><summary>'+(j+1)+'. '+E(l.skill)+' · '+(l.skipped?'עוד לא למדתי':l.revealed?'פתרון יחד':l.repeat&&l.ok?'הצלחתי בחזרה':l.ok?(l.help?'הצלחתי בעזרה':'פתרתי לבד'):'כדאי לחזור')+'</summary><p>'+format(l.reading||'')+' '+format(l.ask)+'</p><p dir="ltr">'+format(l.expr||'')+'</p>'+Trail.art(l.art)+'<p>התשובה שלי · '+E(l.raw||'פתרון יחד')+'</p><p>פתרון · '+format(l.a)+'</p><p>'+format(l.why)+'</p></details>').join('')+button('סגירה','close','pine'));
 }
 function report(){
  const rows=Object.entries(db.stats).sort((a,b)=>b[1].review-a[1].review);
  const recent=[...Object.values(db.sessions).filter(s=>s.log?.length).sort((a,b)=>b.log.at(-1).at-a.log.at(-1).at),...db.history.filter(h=>h.version===45)];
- panel('ההתקדמות שלי',coachReport(recent)+examReports()+(rows.length?'<p class="muted">ההישגים הקודמים נשמרו. מעכשיו חזרה על תרגיל שנפתר בעזרה נספרת בנפרד.</p>':'<p>אחרי התרגיל הראשון נראה כאן את הדרך שלך.</p>')+rows.map(([k,x])=>{
+ panel('ההתקדמות שלי',(db.frac46?button('אלופת השברים · פירוט לפי נושא','frReport','pine'):'')+coachReport(recent)+examReports()+(rows.length?'<p class="muted">ההישגים הקודמים נשמרו. מעכשיו חזרה על תרגיל שנפתר בעזרה נספרת בנפרד.</p>':db.frac46?'':'<p>אחרי התרגיל הראשון נראה כאן את הדרך שלך.</p>')+rows.map(([k,x])=>{
  const [s,g,t]=k.split(':');return '<div class="card"><b>'+E(t)+'</b> · '+titles[s]+' '+(g==='5'?'ה׳':'ו׳')+'<p>'+x.independent+' מתוך '+x.attempted+' לבד · '+x.helped+' עם עזרה'+(x.repeats?' · '+x.repeats+' חזרות':'')+'</p><div class="muted">'+(db.practice[k]?.length?'כדאי לבדוק את הנושא שוב בתרגיל חדש.':x.independent>=5?'אפשר לנסות משימה מאתגרת יותר.':'אפשר להמשיך בקצב שלך.')+'</div></div>'}).join('')+
- (db.history.length?'<h3>שיעורים שסיימתי</h3>'+db.history.map((d,i)=>'<div class="barrow">'+button(E(d.title)+' · '+new Date(d.date).toLocaleDateString('he-IL'),'details:'+i,'line')+'<span>'+Math.round(d.seconds/60)+' דקות פעילות</span></div>').join(''):''));
+ (db.history.length?'<h3>שיעורים שסיימתי</h3>'+db.history.map((d,i)=>'<div class="barrow">'+button((d.path==='check'?'היכרות בלי ציון · ':d.path?'שברים · ':'')+E(d.title)+' · '+new Date(d.date).toLocaleDateString('he-IL'),'details:'+i,'line')+'<span>'+Math.round(d.seconds/60)+' דקות פעילות</span></div>').join(''):''));
 }
 
 let requestId=0,reviewPack,proposals=[];
@@ -266,7 +282,7 @@ function prepare(){
  const labels={math:'היום למדנו לחשב חצי מכמות.',science:'למדנו מה ההבדל בין אידוי להתעבות.',eng:'תרגלנו מתי משתמשים ב־a ומתי ב־an.',gift:'היום פתרנו סדרות בקפיצות משתנות.'};
  panel('מה למדו היום?', '<p class="muted">'+subjectName()+' · מספיק משפט אחד. אפשר גם להדביק דף שלם או לבחור קובץ.</p>'+
  '<div class="writeRow"><label for="text">החומר לתרגול</label>'+button('＋ בחירת קבצים','upload','pale')+'</div>'+
- '<textarea dir="auto" id="text" rows="4" placeholder="'+E(labels[sub])+'">'+E(m.text)+'</textarea>'+
+ '<textarea dir="auto" id="text" rows="4" placeholder="'+E(labels[sub])+'">'+E(m.text)+'</textarea><div id="topic46"></div>'+
  '<div class="muted" id="fileNames">'+E(m.files.join(' · '))+'</div>'+
  '<div class="muted" id="countText"></div>'+
  '<p class="muted">'+(Local.ready?'המודל במק מחובר.':'לצילום, לסריקה או לנושא חדש אפשר להתחבר למק במסך המקצועות.')+' הטיוטה נשמרת בדפדפן. '+(Local.atHome?'התרגול הביתי נשמר בנפרד מהאי.':'שיעורים מאושרים עשויים להסתנכרן דרך חשבון המשחק.')+'</p>'+
@@ -279,6 +295,8 @@ function prepare(){
  const sync=()=>{
    m.focus=$('focus').value;m.text=$('text').value;m.count=+$('n').value||1;m.minutes=Number($('minutes').value)||0;
    const p=Daily.plan(m);
+   const topic=sub==='math'&&Trail.match(m.text+' '+m.focus);
+   $('topic46').innerHTML=topic?button('תרגול מוכן במסלול השברים · '+Fractions.name(topic),'frPick:'+topic,'pale'):'';
    $('countText').textContent=m.text.length.toLocaleString('he-IL')+' מתוך 8,000 תווים · PDF, תמונה, DOCX או טקסט';
    $('estimate').textContent=(m.count===1?'תרגול אחד':m.count+' שיעורים')+' · כ־'+p.duration+' דקות'+(m.count>1?' לשיעור':'')+' · עד '+p.total+' שאלות חדשות'+(m.count>1?' בכל שיעור':'');
    persist();
@@ -445,7 +463,8 @@ function route(act){
  if(a==='g6exams'){openG6Exams();return}
  if(a==='close'){closePanel();return}
  if(pending)return;
- if(a==='dayEnd'){closePanel();persist();hub();return}
+ if(Object.prototype.hasOwnProperty.call(Trail.routes,a)){Trail.routes[a](k);return}
+ if(a==='dayEnd'){closePanel();persist();if(run?.path)Trail.map();else hub();return}
  if(a==='moreTime'){closePanel();continueLesson();return}
  if(a==='subject')hub(k);
  else if(a==='home')home();
@@ -471,7 +490,7 @@ function route(act){
  else if(a==='report')report();
  else if(a==='details')details(+k);
  else if(a==='ready'){run.phase='ask';persist();display()}
- else if(a==='stop'){persist();hub()}
+ else if(a==='stop'){persist();if(run?.path)Trail.map();else hub()}
  else if(a==='continue')continueLesson();
  else if(a==='pause')pause();
  else if(a==='mark'){const i=+k;run.sel=run.sel.includes(i)?run.sel.filter(v=>v!==i):run.sel.concat(i);persist();display()}
@@ -491,6 +510,7 @@ document.addEventListener('keydown',e=>{
   if(!$('playroom').hidden)backFromHouse();
   else if(!sheet.hidden)closePanel();
   else if(view==='lesson')pause();
+  else if(view==='fractions46')hub('math');
   else if(view==='hub')home();
  }
 });

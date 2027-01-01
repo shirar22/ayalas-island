@@ -1,0 +1,82 @@
+/* Keep Lily's board and let each mathematical model read left to right. */
+#board.hub:has(.path46){gap:.77cqw;padding-block:.65cqw}
+#board.hub .path46{font-size:1.66cqw;display:flex;gap:.6em;justify-content:flex-start;width:44cqw;min-height:4.5cqw;border-radius:.86em;padding:.5cqw 1.45cqw;background:linear-gradient(105deg,#f5db97,#ffebba 52%,#ffdf94);color:#44300e;box-shadow:inset 0 -.18em #b9843e66}
+.path46 small{margin-inline-start:auto;font-size:.78em;color:#684812}
+#board.hub .path46:hover{filter:brightness(1.06)}
+.pathHeading46,.quick46,.signs46,.food46,.sequence46,.bunnies46,.track46{display:flex;align-items:center;justify-content:center;gap:.65em}
+#board.fractions46{gap:1.48cqw}
+#board.fractions46 .quick46{width:44cqw;font-size:1.27cqw;border-top:1px solid #fff3ca45;padding-top:1.25cqw;flex-wrap:wrap}
+#board.fractions46 p{font-size:1.58cqw;max-width:38cqw}
+#board.fractions46 .gold{padding-inline:1.5em}
+.model46{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.38em;max-width:100%}
+#board .model46{width:40cqw}
+#board .model46:has(.formula46){width:100%}
+.formula46{font-size:1.25em;font-weight:600;line-height:1.26;unicode-bidi:isolate;text-align:center;white-space:pre-wrap;font-variant-numeric:tabular-nums}
+.formula46 .fr{margin-inline:.08em}
+#board .caption46{font-size:.92em;color:#ffecb9}
+#board.teach46 p,#board.feedback46 p{font-size:1.48cqw;line-height:1.35}
+#board.teach46,#board.feedback46{gap:.85cqw}
+#board.trial46{gap:.69cqw}
+#board.trial46 .q{font-size:1.8cqw}
+#board.trial46 .expr{font-size:1.98cqw}
+#board.trial46 .actions{flex-wrap:wrap}
+#board.trial46 .actions button{padding:.43em .68em}
+.signs46 button{font-size:1.26em;font-weight:700;width:3.4em;padding:.15em;min-height:1.85em}
+#board .pie46,.pie46{--edge:#7c4c24;--tint:#ffa94d;display:inline-block;flex:none;position:relative;width:4.7em;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--tint) 0deg var(--fill),#fff5dd var(--fill));border:.16em solid #dc9957;box-shadow:0 .2em 0 #935125, inset 0 0 0 .075em var(--edge);margin-bottom:.2em}
+#board .path46 .pie46{width:1.8em;font-size:.92em;--tint:#e88045;box-shadow:0 .12em 0 #935125;border-width:.07em}
+#board .pathHeading46 .pie46{width:2.6em}
+#board.trial46 .pie46{width:3.65em}
+.strip46{width:86%;display:flex;overflow:hidden;border:2px solid #fff6da;border-radius:.38em;background:#f8f3dd;box-shadow:0 .12em 0 #0d2e2570}
+.strip46 i{flex:1 1 0;height:1.16em;box-shadow:inset -1.4px 0 #2d4c43}
+.strip46 i:last-child{box-shadow:none}
+.strip46 .on{background:#f29b42}
+.strip46 .mint{background:#55cdb7}
+.numberLine46{width:88%;display:block;max-height:4.6em}
+.sequence46 span{padding:.16em .45em;border-radius:.4em;border:1px solid #fff7d4a6;min-width:2.3em}
+.sequence46 .found{background:#ffde90;color:#4b3414}
+.bunnies46{max-width:100%;gap:.35em}
+.bunnies46>div{display:flex;gap:.12em;padding:.18em;align-items:end;background:#fff9e9;border-radius:.5em;border:.08em solid #d9c69b}
+.bunnies46 .chosen{background:#ffdb87;border-color:#e89e3b}
+#sheet .strip46{border-color:#bccabe;background:#f4f0dd}
+#sheet .model46{font-size:17px;max-width:420px;margin:17px auto}
+#sheet .numberLine46{background:#245043;border-radius:.5em;padding:6px 12px 0}
+#sheet .sequence46 span{border-color:#cad9ce}
+#sheet .bunnies46 .pet{max-width:60px;max-height:60px}
+#sheet .tiles46{display:grid;gap:.52em;grid-template-columns:1fr 1fr}
+#sheet .tiles46 button{justify-content:flex-start;text-align:start;padding:.65em;gap:.72em;font-size:.96em}
+#sheet .tiles46 button:hover{background:#ecf7ef;border-color:#85b6a2}
+.tiles46 small{display:block;font-weight:500;font-size:.85em;margin-top:.2em;color:#506b60}
+.tiles46 i{min-width:2.25em;line-height:2.25em;font-style:normal;background:#e0f0e9;color:#1c5345;text-align:center;border-radius:50%}
+#sheet .tiles46:nth-of-type(even) i{background:#ffedc6;color:#684318}
+.track46{justify-content:start;font-size:.75em;flex-wrap:wrap;gap:.3em}
+.track46 span{padding:.3em .6em;font-weight:650;text-align:center;border-radius:.45em}
+.track46 .alone{color:#1c5749;background:#daf1e6}
+.track46 .with{background:#ffedc6;color:#6d491c}
+#topic46:not(:empty){margin-block:9px}
+@media(max-width:720px) and (orientation:portrait){
+ #board.hub:has(.path46),#board.fractions46,#board.trial46,#board.teach46,#board.feedback46{gap:2.6cqw;padding-block:4cqw}
+ #board.hub .path46,#board.fractions46 .quick46,#board .model46{width:100%}
+ #board.fractions46 .quick46{font-size:3.4cqw;gap:.45em;padding-top:3cqw}
+ #board.hub .path46{font-size:4.3cqw;padding:2.4cqw}
+ #board.fractions46 p,#board.teach46 p,#board.feedback46 p{font-size:4.3cqw;max-width:100%}
+ #board.trial46 .q,#board.trial46 .expr{font-size:5.2cqw}
+ .formula46{font-size:4.4cqw}
+ #board .strip46{width:95%}
+ #board .food46 .pie46{width:3.6em}
+ #board .bunnies46,#sheet .bunnies46{zoom:1.55}
+ #sheet .tiles46{grid-template-columns:1fr}
+}
+
+.pie46 svg{display:block;width:100%;height:100%;border-radius:50%;position:absolute;inset:0}
+#board .split46{width:47cqw;display:flex;gap:.4em;direction:ltr;align-items:center;justify-content:center}
+#board .split46 .model46{width:33cqw}
+#board .split46 .strip46{width:100%}
+#board .split46 button{direction:rtl;min-height:2.6em;font-size:1.18cqw;padding:.5em .65em;flex-shrink:0}
+#board .split46 button[aria-pressed=true]{background:#ffedbc;color:#33371e}
+#board .split46 .model46{gap:.3em}
+#board .trial46 .notice{font-size:1.25cqw}
+@media(max-width:720px) and (orientation:portrait){
+ #board .split46{width:100%;flex-direction:column;gap:2.6cqw}
+ #board .split46 .model46{width:100%}
+ #board .split46 button{font-size:3.65cqw}
+}

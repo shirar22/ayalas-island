@@ -33,6 +33,7 @@ function timeMessage(){
  return mins<=5?(mins===1?'עוד דקה נעצור.':'עוד כ־'+mins+' דקות נעצור.'):(left<=3?(left===1?'זו השאלה האחרונה.':'נשארו רק '+left+' שאלות.'):'אפשר גם לקחת הפסקה קצרה.');
 }
 function coachSteps(t){
+ if(t.steps)return t.steps;
  if(t.scaffold){
   const {j,a,b,c,t:n,p}=t.scaffold;
   const goals=['מספר הבלונים הכולל','מספר המדבקות לילדה אחת','מספר הקערות שנותרו','מספר הספרים בכל מדף'];
@@ -57,17 +58,17 @@ function guide(index=0,wrong=false){
  if(run.exam||run.phase!=='ask')return;
  const t=task(),steps=coachSteps(t),s=steps[index];run.assisted=true;
  if(wrong){run.reason=s[0];run.guidedErrors=[...new Set([...(run.guidedErrors||[]),s[0]])]}
- else if(index===2&&!run.guidedErrors?.length&&run.attempt)run.reason='חישוב שכדאי לבדוק';
+ else if(!run.path&&index===2&&!run.guidedErrors?.length&&run.attempt)run.reason='חישוב שכדאי לבדוק';
  persist();
  const top='<p class="muted">'+(run.attempt>=2?'זה רגע מתסכל. ננסה צעד אחד יחד. ':'')+timeMessage()+'</p>';
- const story='<div class="card">'+(t.reading?'<p dir="auto">'+format(t.reading)+'</p>':'')+'<b dir="auto">'+format(t.ask)+'</b></div>';
+ const story='<div class="card">'+(run.path&&t.expr?'<div class="formula46" dir="ltr">'+format(t.expr)+'</div>':'')+(run.path&&t.art?Trail.art(t.art):'')+(t.reading?'<p dir="auto">'+format(t.reading)+'</p>':'')+'<b dir="auto">'+format(t.ask)+'</b></div>';
  let actions=button('חזרה לתרגיל','close','pine');
  if(s?.[2]!=null){
   const choices=School.shuffle([...new Set([s[2],...s[3]])]);
-  actions='<div class="stack">'+choices.map((v,n)=>button(E(v),'step:'+index+'-'+[s[2],...s[3]].indexOf(v),'line')).join('')+'</div>';
+  actions='<div class="stack">'+choices.map((v,n)=>button(run.path&&/^[0-9]+ [×+−÷]/.test(v)?'<bdi dir="ltr">'+E(v)+'</bdi>':E(v),'step:'+index+'-'+[s[2],...s[3]].indexOf(v),'line')).join('')+'</div>';
  }
  const copy=s?'<h3>'+E(s[1])+'</h3>'+(wrong||s[2]==null?'<p dir="auto">'+format(s[4])+'</p>':''):'<p>'+format(lessonOf(t))+'</p><p><b>'+format(t.hint)+'</b></p>';
- panel(s?s[0]:'ננסה בדרך אחרת',top+story+copy+actions+'<div class="row actions">'+button('לשאול את לילי','ask','line')+button('הפסקה קצרה','pause','pale')+'</div>');
+ panel(s?s[0]:'ננסה בדרך אחרת',top+story+(run.path&&run.feedback&&!index&&!wrong?'<p class="msg">'+format(run.feedback)+'</p>':'')+copy+actions+'<div class="row actions">'+button('לשאול את לילי','ask','line')+button('הפסקה קצרה','pause','pale')+'</div>');
 }
 function step(value){
  const [i,k]=value.split('-').map(Number);
@@ -93,7 +94,7 @@ function examReports(){
  return (db.exams45||[]).map(x=>'<details class="card"><summary>'+E(x.title)+' · '+(x.learn?'לימוד':'מבחן')+' · '+x.right+' מתוך '+x.total+'</summary><p>'+new Date(x.date).toLocaleDateString('he-IL')+'</p>'+x.parts.map(p=>'<p>'+E(p[0])+' · '+p[1]+' מתוך '+p[2]+'</p>').join('')+'</details>').join('');
 }
 function pairPanel(){
- panel('חיבור למק', '<p>לילי יכולה לענות על שאלות, לבנות שיעור מהמחברת ולקרוא צילום בעזרת המודל שבמק.</p><div class="card"><p>פתחי במק את <bdi>Lily-Connect.command</bdi> והשאירי את החלון פתוח. אם הדפדפן מבקש גישה לרשת המקומית, אפשרי אותה לצורך החיבור.</p><label for="macPair">המספר בן שש הספרות שהופיע בחלון</label><input id="macPair" inputmode="numeric" dir="ltr" maxlength="6" autocomplete="off"></div><p id="result" role="status"></p><div class="row actions">'+button('חיבור','connect','pine')+(Local.connected?button('ניתוק','disconnect','line'):'')+button('חזרה','close','line')+'</div>');
+ panel('חיבור למק', '<p>לילי יכולה לענות על שאלות, לבנות שיעור מהמחברת ולקרוא צילום בעזרת המודל שבמק.</p><div class="card"><p>פתחי במק את <bdi>Start-Lily.command</bdi> והשאירי את החלון פתוח. אם הדפדפן מבקש גישה לרשת המקומית, אפשרי אותה לצורך החיבור.</p><label for="macPair">המספר בן שש הספרות שהופיע בחלון</label><input id="macPair" inputmode="numeric" dir="ltr" maxlength="6" autocomplete="off"></div><p id="result" role="status"></p><div class="row actions">'+button('חיבור','connect','pine')+(Local.connected?button('ניתוק','disconnect','line'):'')+button('חזרה','close','line')+'</div>');
  $('macPair').focus();
 }
 async function pair(){
