@@ -7355,8 +7355,8 @@ window.iqWallet={
   n=Number(n)||0;
   if(!game)return 0;
   game.cash=Math.max(0,(Number(game.cash)||0)+n);
-  if(game.wi===6){try{header()}catch{}}
-  save(true);
+  try{header()}catch{}
+  save(false);
   try{if(window.iqCloudFlush)window.iqCloudFlush()}catch{}
   return Number(game.cash)||0;
  }
@@ -7661,6 +7661,8 @@ const H3=['have','has','doesn’t have'];
       const s = JSON.parse(raw);
       const d = defaultState();
       d.coins = Number(s.coins)||0;
+      if(typeof s.lastDay==='string') d.lastDay = s.lastDay;
+      if(Array.isArray(s.practiceDays)) d.practiceDays = s.practiceDays.slice(-180);
       d.walletSynced = Boolean(s.walletSynced);
       d.streak5 = Number(s.streak5)||0;
       d.bought = Array.isArray(s.bought)?s.bought:[];
@@ -7886,6 +7888,13 @@ const H3=['have','has','doesn’t have'];
   function recordResult(item, isCorrect, isFirstTry, usedHint, revealed){
     const st = state.stats[item.topic];
     st.attempts += 1;
+    try{
+      const _td = new Date();
+      const _day = _td.getFullYear()+'-'+String(_td.getMonth()+1).padStart(2,'0')+'-'+String(_td.getDate()).padStart(2,'0');
+      state.lastDay = _day;
+      if(!Array.isArray(state.practiceDays)) state.practiceDays = [];
+      if(!state.practiceDays.includes(_day)){ state.practiceDays.push(_day); if(state.practiceDays.length>180) state.practiceDays = state.practiceDays.slice(-180); }
+    }catch(e){}
   srsUpdate(item, isCorrect && !revealed && isFirstTry);
     if(isCorrect){
       if(revealed){
@@ -9449,6 +9458,7 @@ const H3=['have','has','doesn’t have'];
     el.className = 'fbMsg ' + (cls || '');
   }
 
+  let _shiraUses = 0;
   function applyGiftCode(){
     const inp = codeOv.querySelector('#ciCodeInput');
     const raw = (inp && inp.value || '').trim();
@@ -9462,9 +9472,17 @@ const H3=['have','has','doesn’t have'];
     let newCash = 0;
     if(window.iqWallet && typeof window.iqWallet.addEnglishCash === 'function'){
       newCash = window.iqWallet.addEnglishCash(800);
+    } else if(window.game){
+      window.game.cash = Math.max(0, (Number(window.game.cash)||0) + 800);
+      newCash = window.game.cash;
+      try{ if(typeof window.save==='function') window.save(false); }catch{}
     }
-    if(inp) inp.value = '';
-    setCodeMsg('🎉 יש! נוספו 800 מטבעות לעולם אנגלית! (יתרה: ' + newCash + ')', 'ok');
+    _shiraUses++;
+    const inMath = window.game && window.game.wi === 7;
+    const note = inMath ? ' (מוצג כשתעברי לבית האלמוגים / אנגלית)' : '';
+    setCodeMsg('🎉 יש! נוספו 800 מטבעות לעולם אנגלית! יתרה חדשה: ' + newCash + ' • שימוש מס׳ ' + _shiraUses + note, 'ok');
+    try{ if(typeof toast==='function') toast('🎉 נוספו 800 מטבעות לאנגלית! יתרה: ' + newCash); }catch{}
+    if(inp){ inp.value = ''; inp.focus(); }
     if(window.iqCloudFlush) window.iqCloudFlush();
   }
 
@@ -11615,6 +11633,36 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
     const j = loadJar();
     let changed = false;
 
+    const pad2 = n => String(n).padStart(2, '0');
+    // Normalize any timestamp, ISO string, or YYYY-M-D string to YYYY-MM-DD
+    const toDay = v => {
+      if (!v) return '';
+      if (typeof v === 'string') {
+        const t = v.trim();
+        const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
+        if (m) return m[1] + '-' + pad2(m[2]) + '-' + pad2(m[3]);
+      }
+      const d = new Date(v);
+      if (isNaN(d.getTime())) return '';
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    };
+    // Convert main-game epoch day index (e.g. 20450 -> days since 1970-01-01) to YYYY-MM-DD
+    const epochDayToStr = n => {
+      const num = Number(n);
+      if (!Number.isFinite(num) || num <= 10000 || num > 100000) return '';
+      const d = new Date(num * 86400000);
+      if (isNaN(d.getTime())) return '';
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    };
+    // Check both padded and unpadded seen keys so older saves never double-count
+    const addDayOnce = (prefix, dayStr, kind) => {
+      if (!dayStr) return false;
+      const parts = dayStr.split('-');
+      const unpadded = parts.length === 3 ? (parts[0] + '-' + Number(parts[1]) + '-' + Number(parts[2])) : dayStr;
+      if (j.seen[prefix + dayStr] || j.seen[prefix + unpadded]) return false;
+      return addMarbleOnce(j, prefix + dayStr, kind);
+    };
+
     // 1. Math v2 progress: distinct active days + mastered skills
     try {
       const rawMath = localStorage.getItem('islandquest_math_iceland_v2_' + pid)
@@ -11623,9 +11671,9 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
         const m = JSON.parse(rawMath);
         const days = new Set();
         const atts = Array.isArray(m.attempts) ? m.attempts : (Array.isArray(m.history) ? m.history : []);
-        atts.forEach(a => { if (a && a.date) days.add(a.date); });
+        atts.forEach(a => { const ad = toDay(a && (a.date || a.timestamp || a.ts)); if (ad) days.add(ad); });
         days.forEach(d => {
-          if (addMarbleOnce(j, 'math_day_' + d, 'math')) changed = true;
+          if (addDayOnce('math_day_', d, 'math')) changed = true;
         });
         if (m.skills && typeof m.skills === 'object') {
           Object.entries(m.skills).forEach(([skId, sk]) => {
@@ -11637,55 +11685,74 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
       }
     } catch {}
 
-    // Helper: format timestamp or date string as YYYY-MM-DD
-    const toDay = v => {
-      if (!v) return '';
-      if (typeof v === 'string' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(v.trim())) return v.trim();
-      const d = new Date(v);
-      if (isNaN(d.getTime())) return '';
-      return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-');
-    };
-
-    // 2. English study progress (read-only! checks attempts[].ts, lastDay/lastStudyDate, and history[])
+    // 2. English study progress (read-only! checks practiceDays[], lastDay/lastStudyDate, attempts[], history[])
     try {
       const rawEng = localStorage.getItem('sg_prep_ayala_v1');
       if (rawEng) {
         const e = JSON.parse(rawEng);
+        if (Array.isArray(e?.practiceDays)) {
+          e.practiceDays.forEach(d => {
+            const ed = toDay(d);
+            if (ed && addDayOnce('eng_day_', ed, 'english')) changed = true;
+          });
+        }
         const ld = toDay(e && (e.lastDay || e.lastStudyDate));
-        if (ld && addMarbleOnce(j, 'eng_day_' + ld, 'english')) changed = true;
+        if (ld && addDayOnce('eng_day_', ld, 'english')) changed = true;
         if (Array.isArray(e?.attempts)) {
           e.attempts.forEach(a => {
-            const ad = toDay(a && (a.date || a.ts));
-            if (ad && addMarbleOnce(j, 'eng_day_' + ad, 'english')) changed = true;
+            const ad = toDay(a && (a.date || a.timestamp || a.ts));
+            if (ad && addDayOnce('eng_day_', ad, 'english')) changed = true;
           });
         }
         if (Array.isArray(e?.history)) {
           e.history.forEach(h => {
-            const hd = toDay(h && (h.date || h.ts));
-            if (hd && addMarbleOnce(j, 'eng_day_' + hd, 'english')) changed = true;
+            const hd = toDay(h && (h.date || h.timestamp || h.ts));
+            if (hd && addDayOnce('eng_day_', hd, 'english')) changed = true;
           });
         }
       }
     } catch {}
 
-    // 3. Main game daily practice (islandquest.profile.<pid> / islandquest.v3)
-    try {
-      const rawG = localStorage.getItem('islandquest.profile.' + pid) || localStorage.getItem('islandquest.v3');
-      if (rawG) {
-        const g = JSON.parse(rawG);
-        if (g?.daily?.done > 0 && g.daily.date) {
-          const gd = toDay(g.daily.date);
-          if (gd && addMarbleOnce(j, 'game_day_' + gd, 'gold')) changed = true;
-        }
-        if (g?.trends?.days && typeof g.trends.days === 'object') {
-          Object.entries(g.trends.days).forEach(([dk, dv]) => {
-            if (Number(dv) > 0) {
-              const td = toDay(dk);
-              if (td && addMarbleOnce(j, 'game_day_' + td, 'gold')) changed = true;
-            }
-          });
-        }
+    // 3. Main game daily practice (checks live window.game + islandquest.profile.<pid> + islandquest.v3)
+    const scanMainGame = g => {
+      if (!g || typeof g !== 'object') return;
+      if (g.daily?.done > 0 && g.daily.date) {
+        const gd = epochDayToStr(g.daily.date) || toDay(g.daily.date);
+        if (gd && addDayOnce('game_day_', gd, 'gold')) changed = true;
       }
+      // trends.days stores { [epochDay]: [ [topicIdx, c0, c1, c2, c3], ... ] }
+      if (g.trends?.days && typeof g.trends.days === 'object') {
+        Object.entries(g.trends.days).forEach(([dk, dv]) => {
+          const active = Array.isArray(dv)
+            ? dv.some(r => Array.isArray(r) && ((r[1]||0)+(r[2]||0)+(r[3]||0)+(r[4]||0) > 0))
+            : (Number(dv) > 0);
+          if (active) {
+            const td = epochDayToStr(dk) || toDay(dk);
+            if (td && addDayOnce('game_day_', td, 'gold')) changed = true;
+          }
+        });
+      }
+      // actionsLog stores [{ day: epochDay, ... }]
+      if (Array.isArray(g.actionsLog)) {
+        g.actionsLog.forEach(ev => {
+          const ad = epochDayToStr(ev && ev.day) || toDay(ev && ev.day);
+          if (ad && addDayOnce('game_day_', ad, 'gold')) changed = true;
+        });
+      }
+      // legacy trail.history stores [{ date: epochDay, ... }]
+      if (Array.isArray(g.trail?.history)) {
+        g.trail.history.forEach(tr => {
+          const trd = epochDayToStr(tr && tr.date) || toDay(tr && tr.date);
+          if (trd && addDayOnce('game_day_', trd, 'gold')) changed = true;
+        });
+      }
+    };
+    try {
+      if (window.game) scanMainGame(window.game);
+      const rawP = localStorage.getItem('islandquest.profile.' + pid);
+      if (rawP) scanMainGame(JSON.parse(rawP));
+      const rawG = localStorage.getItem('islandquest.v3');
+      if (rawG) scanMainGame(JSON.parse(rawG));
     } catch {}
 
     // 4. Lily Time lessons (LilyV1.history[])
@@ -11695,8 +11762,8 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
         const l = JSON.parse(rawL);
         if (Array.isArray(l?.history)) {
           l.history.forEach(h => {
-            const ld = toDay(h && h.date);
-            if (ld && addMarbleOnce(j, 'lily_day_' + ld, 'violet')) changed = true;
+            const ld = toDay(h && (h.date || h.at || h.ts));
+            if (ld && addDayOnce('lily_day_', ld, 'violet')) changed = true;
           });
         }
       }
@@ -11878,7 +11945,7 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
   // Watch #app re-renders so the jar appears seamlessly on the home screen
   const appEl = document.getElementById('app');
   if (appEl) {
-    const obs = new MutationObserver(() => mountJarOnHome(false));
+    const obs = new MutationObserver(() => { if(document.querySelector('#app .home') && !document.querySelector('#mmwJarPanel')) mountJarOnHome(true); });
     obs.observe(appEl, { childList: true, subtree: true });
   }
   mountJarOnHome(true);
@@ -12866,6 +12933,916 @@ window.openIceMath=()=>{if(window.iqWallet.worldId()!==7)return;load();root.clas
   window.addEventListener('message', e => {
     if(e.data && e.data.lilyClose) closeLily();
   });
+})();
+</script>
+
+<style id="playStoryCSS">
+  /* Playmobil Storytelling: Speech Bubbles, Emotions & Comic Strip */
+  .ps-head-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 8px 12px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.32);
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    color: #fff; font-family: inherit; font-size: 13px; font-weight: 800;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.22);
+    transition: transform .15s, filter .15s; white-space: nowrap;
+  }
+  .ps-head-btn.comic { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+  .ps-head-btn.album { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+  .ps-head-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+  .ps-head-btn.active { box-shadow: 0 0 0 3px #fff, 0 6px 18px rgba(236,72,153,.45); }
+
+  /* Overlay layer inside #ground holding bubbles & emotion badges */
+  #psBubbleLayer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 95; overflow: visible;
+  }
+  .ps-anchor {
+    position: absolute; transform: translate(-50%, -100%);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    pointer-events: none; max-width: 190px;
+  }
+  .ps-bubble {
+    position: relative; background: #fffdf7; color: #1f2438;
+    border: 2.5px solid #262a42; border-radius: 16px;
+    padding: 5px 10px; font-size: 13px; font-weight: 800; line-height: 1.25;
+    direction: rtl; text-align: center; word-break: break-word;
+    box-shadow: 0 4px 12px rgba(15,20,40,.24);
+    animation: psPopIn .22s cubic-bezier(.22,1.3,.36,1);
+  }
+  .ps-bubble::after {
+    content: ''; position: absolute; bottom: -8px; left: 50%;
+    transform: translateX(-50%) rotate(45deg);
+    width: 11px; height: 11px; background: #fffdf7;
+    border-right: 2.5px solid #262a42; border-bottom: 2.5px solid #262a42;
+  }
+  .ps-bubble.thought {
+    border-radius: 22px; border-style: dashed; background: #f3f7ff;
+  }
+  .ps-bubble.thought::after {
+    border-radius: 50%; width: 9px; height: 9px; bottom: -10px;
+    border: 2px solid #262a42; background: #f3f7ff; transform: translateX(-50%);
+  }
+  .ps-bubble.thought::before {
+    content: ''; position: absolute; bottom: -18px; left: calc(50% - 4px);
+    width: 6px; height: 6px; border-radius: 50%; background: #f3f7ff;
+    border: 1.8px solid #262a42;
+  }
+  .ps-emo-badge {
+    font-size: 22px; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35));
+    animation: psFloat 1.8s ease-in-out infinite;
+  }
+  @keyframes psPopIn { from { transform: scale(.55); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes psFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+  /* Subtle live animations applied to the .thing itself */
+  .thing.ps-anim-happy { animation: psBounce .65s ease-in-out infinite !important; }
+  .thing.ps-anim-laugh { animation: psWobble .45s ease-in-out infinite !important; }
+  .thing.ps-anim-angry { animation: psShake .28s linear infinite !important; }
+  .thing.ps-anim-surprise { animation: psPop .55s ease-in-out infinite !important; }
+  .thing.ps-anim-party { animation: psParty .5s ease-in-out infinite !important; }
+  .thing.ps-anim-love { animation: psBounce 1.1s ease-in-out infinite !important; }
+  .thing.ps-anim-sleep { animation: psSleep 2.4s ease-in-out infinite !important; }
+  @keyframes psBounce { 0%,100% { translate: 0 0; } 50% { translate: 0 -7px; } }
+  @keyframes psWobble { 0%,100% { rotate: -3deg; } 50% { rotate: 3deg; } }
+  @keyframes psShake { 0%,100% { translate: 0 0; } 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
+  @keyframes psPop { 0%,100% { scale: 1; } 50% { scale: 1.07; } }
+  @keyframes psParty { 0%,100% { translate: 0 0; rotate: -4deg; } 50% { translate: 0 -9px; rotate: 4deg; } }
+  @keyframes psSleep { 0%,100% { opacity: .95; scale: 1; } 50% { opacity: .88; scale: .98; } }
+
+  /* Floating Speech & Emotion Panel */
+  #psPanel {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 99920; width: min(560px, calc(100vw - 24px));
+    background: rgba(24, 29, 54, .96); color: #fff;
+    border: 1.5px solid rgba(255,255,255,.22); border-radius: 22px;
+    padding: 13px 15px; direction: rtl; font-family: inherit;
+    box-shadow: 0 18px 46px rgba(0,0,0,.45); backdrop-filter: blur(10px);
+    display: none;
+  }
+  #psPanel.open { display: block; animation: psPopIn .18s ease-out; }
+  .ps-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .ps-panel-title { font-size: 14.5px; font-weight: 800; color: #fde68a; }
+  .ps-x {
+    background: rgba(255,255,255,.14); border: 0; color: #fff;
+    width: 28px; height: 28px; border-radius: 50%; font-size: 14px;
+    font-weight: 900; cursor: pointer;
+  }
+  .ps-emo-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 9px; }
+  .ps-emo-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 5px 9px; border-radius: 12px; font-family: inherit;
+    border: 1.5px solid rgba(255,255,255,.18); background: rgba(255,255,255,.09);
+    color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .ps-emo-btn.active { background: #ec4899; border-color: #fff; }
+  .ps-text-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .ps-input {
+    flex: 1; min-width: 0; padding: 8px 11px; border-radius: 12px;
+    border: 1.5px solid rgba(255,255,255,.25); background: #fff; color: #1f2438;
+    font-family: inherit; font-size: 13.5px; font-weight: 700;
+  }
+  .ps-mode-btn {
+    padding: 7px 10px; border-radius: 12px; font-family: inherit; font-size: 12.5px;
+    font-weight: 800; border: 1.5px solid rgba(255,255,255,.2);
+    background: rgba(255,255,255,.1); color: #fff; cursor: pointer; white-space: nowrap;
+  }
+  .ps-mode-btn.active { background: #3b82f6; border-color: #fff; }
+  .ps-quick-row { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 9px; }
+  .ps-quick {
+    padding: 4px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2);
+    background: rgba(255,255,255,.1); color: #e2e8f0; font-family: inherit;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .ps-quick:hover { background: rgba(255,255,255,.22); }
+  .ps-actions { display: flex; gap: 7px; justify-content: flex-end; flex-wrap: wrap; }
+  .ps-act {
+    padding: 7px 13px; border-radius: 12px; border: 0; font-family: inherit;
+    font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .ps-act.save { background: linear-gradient(135deg,#22c55e,#16a34a); color: #fff; }
+  .ps-act.clear { background: rgba(255,255,255,.14); color: #fde68a; }
+  .ps-act.clearall { background: rgba(239,68,68,.24); color: #fecaca; }
+
+  /* Camera flash */
+  #psFlash {
+    position: fixed; inset: 0; background: #fff; z-index: 99999;
+    pointer-events: none; opacity: 0; transition: opacity .38s ease-out;
+  }
+
+  /* Comic Caption & Album Modals */
+  #psComicOv {
+    position: fixed; inset: 0; z-index: 99960; display: none;
+    align-items: center; justify-content: center; padding: 16px;
+    background: rgba(12,16,32,.74); backdrop-filter: blur(6px); direction: rtl;
+  }
+  #psComicOv.open { display: flex; }
+  .ps-card {
+    width: min(860px, 100%); max-height: 90vh; overflow: auto;
+    background: #fffdf5; color: #1f2438; border: 4px solid #1f2438;
+    border-radius: 24px; padding: 20px; box-shadow: 0 22px 60px rgba(0,0,0,.5);
+    font-family: inherit;
+  }
+  .ps-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .ps-card-head h2 { margin: 0; font-size: 22px; }
+  .ps-snap-preview { width: 100%; border-radius: 14px; border: 3px solid #1f2438; display: block; margin-bottom: 12px; }
+  .ps-strip-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+    margin-top: 10px;
+  }
+  @media (max-width: 640px) { .ps-strip-grid { grid-template-columns: 1fr; } }
+  .ps-strip-grid.single { grid-template-columns: 1fr; }
+  .ps-panel-card {
+    background: #fff; border: 3.5px solid #1f2438; border-radius: 12px;
+    overflow: hidden; box-shadow: 5px 5px 0 #1f2438; display: flex; flex-direction: column;
+  }
+  .ps-panel-img-wrap { position: relative; background: #1e293b; }
+  .ps-panel-img-wrap img { width: 100%; display: block; aspect-ratio: 16/10; object-fit: cover; }
+  .ps-panel-num {
+    position: absolute; top: 8px; right: 8px; width: 28px; height: 28px;
+    border-radius: 50%; background: #facc15; color: #1f2438;
+    border: 2.5px solid #1f2438; font-weight: 900; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ps-panel-cap {
+    padding: 8px 10px; font-weight: 800; font-size: 13.5px; color: #1f2438;
+    background: #fef9c3; border-top: 2.5px solid #1f2438; min-height: 20px;
+  }
+  .ps-panel-tools {
+    display: flex; gap: 6px; padding: 6px 8px; background: #f1f5f9;
+    border-top: 1.5px solid #cbd5e1; justify-content: flex-end; flex-wrap: wrap;
+  }
+  .ps-mini-btn {
+    padding: 4px 8px; border-radius: 8px; border: 1.5px solid #94a3b8;
+    background: #fff; color: #1f2438; font-family: inherit; font-size: 12px;
+    font-weight: 800; cursor: pointer;
+  }
+  .ps-mini-btn.del { color: #b91c1c; border-color: #fca5a5; }
+  .ps-toolbar-btn {
+    padding: 8px 13px; border-radius: 12px; border: 2px solid #1f2438;
+    background: #fff; color: #1f2438; font-family: inherit; font-size: 13px;
+    font-weight: 800; cursor: pointer; box-shadow: 2px 2px 0 #1f2438;
+  }
+  .ps-toolbar-btn.pri { background: #38bdf8; }
+  .ps-toolbar-btn.gold { background: #fde047; }
+</style>
+
+<script id="playStoryJS">
+(() => {
+  'use strict';
+  const STORY_KEY = 'islandquest_playstory_v1';
+  const COMIC_LS_KEY = 'islandquest_comics_v1';
+  const DB_NAME = 'ayala_comics_db';
+  const STORE_NAME = 'frames';
+
+  const EMOTIONS = [
+    { id: 'happy',    emoji: '😊', label: 'שמחה' },
+    { id: 'laugh',    emoji: '😂', label: 'צחוק' },
+    { id: 'sad',      emoji: '😢', label: 'עצוב' },
+    { id: 'angry',    emoji: '😡', label: 'כעס' },
+    { id: 'surprise', emoji: '😮', label: 'הפתעה' },
+    { id: 'sleep',    emoji: '😴', label: 'ישן' },
+    { id: 'love',     emoji: '💖', label: 'אוהב' },
+    { id: 'party',    emoji: '🎉', label: 'מסיבה' },
+  ];
+  const EMO_MAP = Object.fromEntries(EMOTIONS.map(e => [e.id, e]));
+  const QUICK_LINES = ['היי!', 'בואו לשחק!', 'איזה כיף!', 'יאמי!', 'מה קורה?', 'וואו!', 'לילה טוב', 'אוי לא!'];
+
+  function loadStory() {
+    try { return JSON.parse(localStorage.getItem(STORY_KEY) || '{}') || {}; } catch { return {}; }
+  }
+  function saveStory(d) {
+    try { localStorage.setItem(STORY_KEY, JSON.stringify(d)); } catch {}
+  }
+  let storyData = loadStory();
+
+  function roomKey() {
+    try {
+      const wi = window.game ? window.game.wi : 0;
+      const r = typeof window.hpRoomId === 'function' ? window.hpRoomId() : 'all';
+      return wi + ':' + r;
+    } catch { return '0:all'; }
+  }
+  function itemKey(uid) { return roomKey() + ':' + uid; }
+  function getItemStory(uid) { return storyData[itemKey(uid)] || null; }
+  function setItemStory(uid, val) {
+    const k = itemKey(uid);
+    if (!val || (!val.text && !val.emotion)) delete storyData[k];
+    else storyData[k] = val;
+    saveStory(storyData);
+    renderBubbles();
+  }
+
+  function playChime(type) {
+    try {
+      if (window.game && window.game.music === false) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.connect(g); g.connect(ctx.destination);
+      if (type === 'shutter') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(620, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(160, ctx.currentTime + 0.09);
+        g.gain.setValueAtTime(0.14, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+        osc.start(); osc.stop(ctx.currentTime + 0.13);
+      } else {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(760, ctx.currentTime + 0.09);
+        g.gain.setValueAtTime(0.06, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+        osc.start(); osc.stop(ctx.currentTime + 0.15);
+      }
+    } catch {}
+  }
+
+  // ---------- IndexedDB Comic Storage (fallback to localStorage) ----------
+  let idbPromise = null;
+  function openDB() {
+    if (idbPromise) return idbPromise;
+    idbPromise = new Promise(resolve => {
+      try {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch { resolve(null); }
+    });
+    return idbPromise;
+  }
+
+  let comicFrames = [];
+  async function loadComics() {
+    const db = await openDB();
+    if (db) {
+      return new Promise(resolve => {
+        try {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => {
+            comicFrames = (req.result || []).sort((a, b) => (a.order || a.at || 0) - (b.order || b.at || 0));
+            updateAlbumBadge();
+            resolve(comicFrames);
+          };
+          req.onerror = () => resolve(comicFrames);
+        } catch { resolve(comicFrames); }
+      });
+    }
+    try { comicFrames = JSON.parse(localStorage.getItem(COMIC_LS_KEY) || '[]'); } catch { comicFrames = []; }
+    updateAlbumBadge();
+    return comicFrames;
+  }
+
+  async function saveComicFrame(frame) {
+    comicFrames.push(frame);
+    const db = await openDB();
+    if (db) {
+      try {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(frame);
+      } catch {}
+    } else {
+      try { localStorage.setItem(COMIC_LS_KEY, JSON.stringify(comicFrames.slice(-15))); } catch {}
+    }
+    updateAlbumBadge();
+  }
+
+  async function updateComicFrame(frame) {
+    const db = await openDB();
+    if (db) {
+      try {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(frame);
+      } catch {}
+    } else {
+      try { localStorage.setItem(COMIC_LS_KEY, JSON.stringify(comicFrames.slice(-15))); } catch {}
+    }
+  }
+
+  async function deleteComicFrame(id) {
+    comicFrames = comicFrames.filter(f => f.id !== id);
+    const db = await openDB();
+    if (db) {
+      try {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+      } catch {}
+    } else {
+      try { localStorage.setItem(COMIC_LS_KEY, JSON.stringify(comicFrames)); } catch {}
+    }
+    updateAlbumBadge();
+  }
+
+  function updateAlbumBadge() {
+    const b = document.getElementById('psAlbumBtn');
+    if (b) b.textContent = '📖 הקומיקס שלי (' + comicFrames.length + ')';
+  }
+
+  // ---------- Bubbles & Emotions Rendering ----------
+  function ensureBubbleLayer() {
+    const ground = document.getElementById('ground');
+    if (!ground) return null;
+    let layer = document.getElementById('psBubbleLayer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'psBubbleLayer';
+      ground.appendChild(layer);
+    }
+    return layer;
+  }
+
+  function clearAnimClasses(el) {
+    EMOTIONS.forEach(e => el.classList.remove('ps-anim-' + e.id));
+  }
+
+  function renderBubbles() {
+    const ground = document.getElementById('ground');
+    if (!ground) return;
+    const layer = ensureBubbleLayer();
+    if (!layer) return;
+    const gRect = ground.getBoundingClientRect();
+    if (!gRect.width || !gRect.height) return;
+
+    const things = ground.querySelectorAll('.thing[data-uid]');
+    const frag = document.createDocumentFragment();
+    things.forEach(el => {
+      const uid = el.getAttribute('data-uid');
+      const st = getItemStory(uid);
+      clearAnimClasses(el);
+      if (!st || (!st.text && !st.emotion)) return;
+      if (st.emotion && EMO_MAP[st.emotion]) {
+        el.classList.add('ps-anim-' + st.emotion);
+      }
+      const r = el.getBoundingClientRect();
+      const cx = ((r.left + r.width / 2) - gRect.left) / gRect.width * 100;
+      const topY = Math.max(8, (r.top - gRect.top) / gRect.height * 100 - 1.2);
+      const anchor = document.createElement('div');
+      anchor.className = 'ps-anchor';
+      anchor.style.left = Math.min(92, Math.max(8, cx)) + '%';
+      anchor.style.top = topY + '%';
+      if (st.text) {
+        const b = document.createElement('div');
+        b.className = 'ps-bubble' + (st.mode === 'thought' ? ' thought' : '');
+        b.textContent = st.text;
+        anchor.appendChild(b);
+      }
+      if (st.emotion && EMO_MAP[st.emotion]) {
+        const em = document.createElement('div');
+        em.className = 'ps-emo-badge';
+        em.textContent = EMO_MAP[st.emotion].emoji;
+        anchor.appendChild(em);
+      }
+      frag.appendChild(anchor);
+    });
+    layer.innerHTML = '';
+    layer.appendChild(frag);
+  }
+
+  // Continuously sync bubble positions gently when room is active
+  let rafTick = 0;
+  function keepBubblesSynced() {
+    if (document.getElementById('ground')) {
+      rafTick++;
+      if (rafTick % 6 === 0) renderBubbles();
+    }
+    requestAnimationFrame(keepBubblesSynced);
+  }
+  requestAnimationFrame(keepBubblesSynced);
+
+  // ---------- Floating Speech & Emotion Panel ----------
+  let panel = null;
+  let draftEmotion = '';
+  let draftMode = 'speech';
+  let currentUid = null;
+
+  function ensurePanel() {
+    if (panel) return panel;
+    panel = document.createElement('div');
+    panel.id = 'psPanel';
+    panel.innerHTML = `
+      <div class="ps-panel-head">
+        <span class="ps-panel-title" id="psPanelTitle">💬 דיבור ורגשות</span>
+        <button type="button" class="ps-x" id="psPanelClose" aria-label="סגירה">✕</button>
+      </div>
+      <div class="ps-emo-row" id="psEmoRow">${EMOTIONS.map(e =>
+        `<button type="button" class="ps-emo-btn" data-ps-emo="${e.id}"><span>${e.emoji}</span><span>${e.label}</span></button>`
+      ).join('')}</div>
+      <div class="ps-text-row">
+        <input type="text" class="ps-input" id="psTextInput" maxlength="70" placeholder="מה הדמות אומרת או חושבת?">
+        <button type="button" class="ps-mode-btn active" data-ps-mode="speech">💬 דיבור</button>
+        <button type="button" class="ps-mode-btn" data-ps-mode="thought">💭 מחשבה</button>
+      </div>
+      <div class="ps-quick-row">${QUICK_LINES.map(l =>
+        `<button type="button" class="ps-quick" data-ps-quick="${l}">${l}</button>`
+      ).join('')}</div>
+      <div class="ps-actions">
+        <button type="button" class="ps-act clearall" id="psClearAll">ניקוי כל הבועות</button>
+        <button type="button" class="ps-act clear" id="psClearOne">הסרה מהדמות</button>
+        <button type="button" class="ps-act save" id="psSaveBtn">✓ שמירה</button>
+      </div>
+    `;
+    document.body.appendChild(panel);
+
+    panel.querySelector('#psPanelClose').onclick = () => panel.classList.remove('open');
+    panel.querySelectorAll('[data-ps-emo]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.psEmo;
+        draftEmotion = draftEmotion === id ? '' : id;
+        syncPanelUi();
+        if (currentUid !== null) {
+          const inp = panel.querySelector('#psTextInput');
+          setItemStory(currentUid, { text: inp.value.trim(), emotion: draftEmotion, mode: draftMode });
+          playChime('pop');
+        }
+      };
+    });
+    panel.querySelectorAll('[data-ps-mode]').forEach(b => {
+      b.onclick = () => {
+        draftMode = b.dataset.psMode;
+        syncPanelUi();
+      };
+    });
+    panel.querySelectorAll('[data-ps-quick]').forEach(b => {
+      b.onclick = () => {
+        const inp = panel.querySelector('#psTextInput');
+        inp.value = b.dataset.psQuick;
+        if (currentUid !== null) {
+          setItemStory(currentUid, { text: inp.value.trim(), emotion: draftEmotion, mode: draftMode });
+          playChime('pop');
+        }
+      };
+    });
+    panel.querySelector('#psSaveBtn').onclick = () => {
+      if (currentUid === null) return;
+      const inp = panel.querySelector('#psTextInput');
+      setItemStory(currentUid, { text: inp.value.trim(), emotion: draftEmotion, mode: draftMode });
+      playChime('pop');
+      panel.classList.remove('open');
+    };
+    panel.querySelector('#psTextInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') panel.querySelector('#psSaveBtn').click();
+    });
+    panel.querySelector('#psClearOne').onclick = () => {
+      if (currentUid === null) return;
+      panel.querySelector('#psTextInput').value = '';
+      draftEmotion = '';
+      setItemStory(currentUid, null);
+      syncPanelUi();
+    };
+    panel.querySelector('#psClearAll').onclick = () => {
+      const prefix = roomKey() + ':';
+      Object.keys(storyData).forEach(k => { if (k.startsWith(prefix)) delete storyData[k]; });
+      saveStory(storyData);
+      panel.querySelector('#psTextInput').value = '';
+      draftEmotion = '';
+      renderBubbles();
+      syncPanelUi();
+    };
+    return panel;
+  }
+
+  function syncPanelUi() {
+    if (!panel) return;
+    panel.querySelectorAll('[data-ps-emo]').forEach(b => {
+      b.classList.toggle('active', b.dataset.psEmo === draftEmotion);
+    });
+    panel.querySelectorAll('[data-ps-mode]').forEach(b => {
+      b.classList.toggle('active', b.dataset.psMode === draftMode);
+    });
+  }
+
+  function openSpeechPanel() {
+    const ground = document.getElementById('ground');
+    if (!ground) return;
+    let selEl = ground.querySelector('.thing.selected[data-uid]');
+    if (!selEl) selEl = ground.querySelector('.thing.person[data-uid]') || ground.querySelector('.thing[data-uid]');
+    if (!selEl) {
+      try { if (typeof window.toast === 'function') window.toast('הוסיפי קודם דמות או חפץ לחדר'); } catch {}
+      return;
+    }
+    currentUid = selEl.getAttribute('data-uid');
+    const st = getItemStory(currentUid) || {};
+    draftEmotion = st.emotion || '';
+    draftMode = st.mode || 'speech';
+    const p = ensurePanel();
+    const lbl = selEl.getAttribute('aria-label') || 'דמות';
+    p.querySelector('#psPanelTitle').textContent = '💬 דיבור ורגשות — ' + lbl;
+    p.querySelector('#psTextInput').value = st.text || '';
+    syncPanelUi();
+    p.classList.add('open');
+  }
+
+  // ---------- Scene Capture to Canvas ----------
+  function parseBgUrl(ground) {
+    const bg = getComputedStyle(ground).backgroundImage || '';
+    const m = /url\((["']?)(.*?)\1\)/.exec(bg);
+    return m ? m[2] : '';
+  }
+
+  function loadImg(src) {
+    return new Promise(resolve => {
+      if (!src) return resolve(null);
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => resolve(im);
+      im.onerror = () => resolve(null);
+      im.src = src;
+    });
+  }
+
+  function drawCover(ctx, img, w, h) {
+    const ir = img.naturalWidth / img.naturalHeight;
+    const cr = w / h;
+    let dw = w, dh = h, dx = 0, dy = 0;
+    if (ir > cr) { dw = h * ir; dx = (w - dw) / 2; }
+    else { dh = w / ir; dy = (h - dh) / 2; }
+    ctx.drawImage(img, dx, dy, dw, dh);
+  }
+
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  async function captureSceneDataUrl() {
+    const ground = document.getElementById('ground');
+    if (!ground) return null;
+    const gRect = ground.getBoundingClientRect();
+    const W = 1080, H = 675;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+
+    // Background fill + room background image
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, W, H);
+    const bgUrl = parseBgUrl(ground);
+    const bgImg = await loadImg(bgUrl);
+    if (bgImg) drawCover(ctx, bgImg, W, H);
+
+    // Optional scenery canvas (for panoramas)
+    const sc = ground.querySelector('canvas.scenery');
+    if (sc && sc.width > 0) {
+      try { ctx.drawImage(sc, 0, 0, W, H); } catch {}
+    }
+
+    const sx = W / gRect.width;
+    const sy = H / gRect.height;
+
+    // Draw every placed .thing canvas
+    const things = Array.from(ground.querySelectorAll('.thing[data-uid]'));
+    for (const el of things) {
+      const inner = el.querySelector('canvas');
+      if (!inner || !inner.width) continue;
+      const r = el.getBoundingClientRect();
+      const cx = (r.left + r.width / 2 - gRect.left) * sx;
+      const cy = (r.top + r.height / 2 - gRect.top) * sy;
+      const dw = r.width * sx;
+      const dh = r.height * sy;
+      const tr = getComputedStyle(el).transform;
+      let angle = 0, flipX = 1;
+      if (tr && tr !== 'none') {
+        const mm = /^matrix\(([^)]+)\)$/.exec(tr);
+        if (mm) {
+          const [a, b] = mm[1].split(',').map(Number);
+          angle = Math.atan2(b, a);
+          if (a < 0) flipX = -1;
+        }
+      }
+      try {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+        ctx.scale(flipX, 1);
+        ctx.drawImage(inner, -dw / 2, -dh / 2, dw, dh);
+        ctx.restore();
+      } catch {}
+    }
+
+    // Draw speech/thought bubbles & emotion badges on top
+    for (const el of things) {
+      const uid = el.getAttribute('data-uid');
+      const st = getItemStory(uid);
+      if (!st || (!st.text && !st.emotion)) continue;
+      const r = el.getBoundingClientRect();
+      const cx = Math.min(W - 85, Math.max(85, (r.left + r.width / 2 - gRect.left) * sx));
+      let anchorY = Math.max(54, (r.top - gRect.top) * sy - 10);
+
+      if (st.emotion && EMO_MAP[st.emotion]) {
+        ctx.save();
+        ctx.font = '34px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(EMO_MAP[st.emotion].emoji, cx, anchorY);
+        ctx.restore();
+        anchorY -= 38;
+      }
+      if (st.text) {
+        ctx.save();
+        ctx.font = 'bold 20px system-ui, Arial, sans-serif';
+        ctx.direction = 'rtl';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const metrics = ctx.measureText(st.text);
+        const bw = Math.min(300, Math.max(76, metrics.width + 28));
+        const bh = 40;
+        const bx = Math.min(W - bw - 10, Math.max(10, cx - bw / 2));
+        const by = Math.max(10, anchorY - bh);
+        drawRoundRect(ctx, bx, by, bw, bh, st.mode === 'thought' ? 20 : 14);
+        ctx.fillStyle = st.mode === 'thought' ? '#f3f7ff' : '#fffdf7';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#1f2438';
+        if (st.mode === 'thought') ctx.setLineDash([6, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#1f2438';
+        ctx.fillText(st.text, bx + bw / 2, by + bh / 2 + 1, bw - 20);
+        ctx.restore();
+      }
+    }
+
+    return c.toDataURL('image/jpeg', 0.84);
+  }
+
+  function flashScreen() {
+    let fl = document.getElementById('psFlash');
+    if (!fl) {
+      fl = document.createElement('div');
+      fl.id = 'psFlash';
+      document.body.appendChild(fl);
+    }
+    fl.style.opacity = '0.9';
+    setTimeout(() => { fl.style.opacity = '0'; }, 80);
+  }
+
+  // ---------- Comic Modals ----------
+  let comicOv = null;
+  let albumMode = 'strip'; // 'strip' | 'single'
+
+  function ensureComicOv() {
+    if (comicOv) return comicOv;
+    comicOv = document.createElement('div');
+    comicOv.id = 'psComicOv';
+    document.body.appendChild(comicOv);
+    comicOv.addEventListener('click', e => {
+      if (e.target === comicOv) comicOv.classList.remove('open');
+    });
+    return comicOv;
+  }
+
+  async function takeComicSnapshot() {
+    const dataUrl = await captureSceneDataUrl();
+    if (!dataUrl) return;
+    playChime('shutter');
+    flashScreen();
+    const ov = ensureComicOv();
+    ov.innerHTML = `<div class="ps-card">
+      <div class="ps-card-head">
+        <h2>📸 צולמה תמונה לקומיקס!</h2>
+        <button type="button" class="ps-toolbar-btn" id="psSnapCancel">ביטול</button>
+      </div>
+      <img src="${dataUrl}" class="ps-snap-preview" alt="תצוגה מקדימה">
+      <div class="ps-text-row" style="margin-bottom:12px">
+        <input type="text" class="ps-input" id="psCapInput" maxlength="90" placeholder="הוסיפי כיתוב לסצנה (למשל: פרק 1 — מסיבה בגן!)">
+        <button type="button" class="ps-toolbar-btn gold" id="psCapSave">✓ שמירה לקומיקס</button>
+      </div>
+    </div>`;
+    ov.classList.add('open');
+    const inp = ov.querySelector('#psCapInput');
+    setTimeout(() => inp && inp.focus(), 60);
+    ov.querySelector('#psSnapCancel').onclick = () => ov.classList.remove('open');
+    const saveNow = async () => {
+      const cap = (inp && inp.value || '').trim();
+      await saveComicFrame({
+        id: 'cf_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        img: dataUrl,
+        caption: cap,
+        at: Date.now(),
+        order: Date.now()
+      });
+      ov.classList.remove('open');
+      try { if (typeof window.toast === 'function') window.toast('📖 נשמר באלבום הקומיקס שלי!'); } catch {}
+    };
+    ov.querySelector('#psCapSave').onclick = saveNow;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') saveNow(); });
+  }
+
+  async function downloadComicPage() {
+    if (!comicFrames.length) return;
+    const frames = comicFrames.slice(0, 6);
+    const cols = frames.length === 1 ? 1 : 2;
+    const rows = Math.ceil(frames.length / cols);
+    const pW = 640, pH = 400, capH = 52, gap = 22, pad = 28, headerH = 74;
+    const W = pad * 2 + cols * pW + (cols - 1) * gap;
+    const H = headerH + pad + rows * (pH + capH) + (rows - 1) * gap + pad;
+
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff9db';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#1f2438';
+    ctx.font = 'bold 34px system-ui, Arial, sans-serif';
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.fillText('📖 הקומיקס של איילה', W / 2, 50);
+
+    for (let i = 0; i < frames.length; i++) {
+      const fr = frames[i];
+      const col = cols === 1 ? 0 : (1 - (i % 2)); // RTL order: panel 1 on the right!
+      const row = Math.floor(i / cols);
+      const x = pad + col * (pW + gap);
+      const y = headerH + row * (pH + capH + gap);
+
+      // Shadow
+      ctx.fillStyle = '#1f2438';
+      ctx.fillRect(x + 6, y + 6, pW, pH + capH);
+      // Border & image
+      const im = await loadImg(fr.img);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(x, y, pW, pH + capH);
+      if (im) {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x, y, pW, pH); ctx.clip();
+        ctx.translate(x, y);
+        drawCover(ctx, im, pW, pH);
+        ctx.restore();
+      }
+      // Caption bar
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(x, y + pH, pW, capH);
+      ctx.strokeStyle = '#1f2438';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(x, y, pW, pH + capH);
+      ctx.beginPath(); ctx.moveTo(x, y + pH); ctx.lineTo(x + pW, y + pH); ctx.stroke();
+      ctx.fillStyle = '#1f2438';
+      ctx.font = 'bold 20px system-ui, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fr.caption || ('סצנה ' + (i + 1)), x + pW / 2, y + pH + capH / 2, pW - 24);
+      // Number badge
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.arc(x + pW - 24, y + 24, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#1f2438';
+      ctx.font = 'bold 18px system-ui, Arial, sans-serif';
+      ctx.fillText(String(i + 1), x + pW - 24, y + 25);
+    }
+
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png');
+    a.download = 'ayala-comic.png';
+    a.click();
+  }
+
+  function openComicAlbum() {
+    const ov = ensureComicOv();
+    const gridCls = albumMode === 'single' ? 'ps-strip-grid single' : 'ps-strip-grid';
+    const body = comicFrames.length === 0
+      ? `<p style="text-align:center;font-size:16px;padding:30px 10px;color:#475569">עדיין אין תמונות בקומיקס 😊<br>לחצי על <strong>📸 צלם לקומיקס</strong> בתוך חדר כדי ליצור את הסצנה הראשונה!</p>`
+      : `<div class="${gridCls}">${comicFrames.map((f, idx) => `
+          <div class="ps-panel-card">
+            <div class="ps-panel-img-wrap">
+              <img src="${f.img}" alt="סצנה ${idx + 1}">
+              <div class="ps-panel-num">${idx + 1}</div>
+            </div>
+            <div class="ps-panel-cap">${(f.caption || 'ללא כיתוב').replace(/</g, '&lt;')}</div>
+            <div class="ps-panel-tools">
+              <button type="button" class="ps-mini-btn" data-ps-edit="${f.id}">✏️ כיתוב</button>
+              <button type="button" class="ps-mini-btn del" data-ps-del="${f.id}">🗑️ מחיקה</button>
+            </div>
+          </div>`).join('')}
+        </div>`;
+
+    ov.innerHTML = `<div class="ps-card">
+      <div class="ps-card-head">
+        <h2>📖 הקומיקס שלי (${comicFrames.length})</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          ${comicFrames.length ? `<button type="button" class="ps-toolbar-btn" id="psToggleMode">${albumMode === 'strip' ? 'תצוגת תמונה גדולה' : 'תצוגת רצועת קומיקס'}</button>` : ''}
+          ${comicFrames.length ? `<button type="button" class="ps-toolbar-btn pri" id="psDownloadBtn">⬇️ הורדה כתמונה</button>` : ''}
+          <button type="button" class="ps-toolbar-btn gold" id="psAlbumClose">סגירה</button>
+        </div>
+      </div>
+      ${body}
+    </div>`;
+    ov.classList.add('open');
+
+    ov.querySelector('#psAlbumClose').onclick = () => ov.classList.remove('open');
+    const tm = ov.querySelector('#psToggleMode');
+    if (tm) tm.onclick = () => { albumMode = albumMode === 'strip' ? 'single' : 'strip'; openComicAlbum(); };
+    const dl = ov.querySelector('#psDownloadBtn');
+    if (dl) dl.onclick = () => downloadComicPage();
+
+    ov.querySelectorAll('[data-ps-del]').forEach(b => {
+      b.onclick = async () => { await deleteComicFrame(b.dataset.psDel); openComicAlbum(); };
+    });
+    ov.querySelectorAll('[data-ps-edit]').forEach(b => {
+      b.onclick = async () => {
+        const fr = comicFrames.find(x => x.id === b.dataset.psEdit);
+        if (!fr) return;
+        const nc = prompt('כיתוב חדש לסצנה:', fr.caption || '');
+        if (nc === null) return;
+        fr.caption = nc.trim();
+        await updateComicFrame(fr);
+        openComicAlbum();
+      };
+    });
+  }
+
+  // ---------- Inject Toolbar Buttons inside Room ----------
+  function mountRoomButtons() {
+    const actions = document.querySelector('#app .play .roomhead .actions');
+    if (!actions) {
+      if (panel) panel.classList.remove('open');
+      return;
+    }
+    if (actions.querySelector('#psSpeechBtn')) { renderBubbles(); return; }
+
+    const speechBtn = document.createElement('button');
+    speechBtn.id = 'psSpeechBtn';
+    speechBtn.type = 'button';
+    speechBtn.className = 'ps-head-btn';
+    speechBtn.textContent = '💬 דיבור ורגשות';
+    speechBtn.onclick = openSpeechPanel;
+
+    const snapBtn = document.createElement('button');
+    snapBtn.id = 'psSnapBtn';
+    snapBtn.type = 'button';
+    snapBtn.className = 'ps-head-btn comic';
+    snapBtn.textContent = '📸 צלם לקומיקס';
+    snapBtn.onclick = takeComicSnapshot;
+
+    const albumBtn = document.createElement('button');
+    albumBtn.id = 'psAlbumBtn';
+    albumBtn.type = 'button';
+    albumBtn.className = 'ps-head-btn album';
+    albumBtn.textContent = '📖 הקומיקס שלי (' + comicFrames.length + ')';
+    albumBtn.onclick = openComicAlbum;
+
+    actions.appendChild(speechBtn);
+    actions.appendChild(snapBtn);
+    actions.appendChild(albumBtn);
+    renderBubbles();
+  }
+
+  const appEl = document.getElementById('app');
+  if (appEl) {
+    new MutationObserver(() => mountRoomButtons()).observe(appEl, { childList: true, subtree: true });
+  }
+  loadComics().then(() => mountRoomButtons());
+  mountRoomButtons();
 })();
 </script>
 
