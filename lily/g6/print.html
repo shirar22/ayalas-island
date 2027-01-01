@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>זמן עם לילי · הדפסת מבחן</title>
+<link rel="stylesheet" href="template/style.css">
+<style>
+body{font-family:Arial,sans-serif;color:#172621}
+nav{display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;font:17px Arial;background:#fffaeb;border-bottom:1px solid #decfa6;padding:18px;position:sticky;top:0;z-index:10}
+select,button{border:1px solid #e4dbc2;border-radius:12px;background:white;font:inherit;padding:10px}
+button{background:#205441;color:#fff;border:none;font-weight:bold;cursor:pointer}
+@media screen{body{background:#e8efe9;margin:0}main{max-width:176mm;background:white;margin:2em auto;padding:5vw;box-shadow:0 2px 18px #193c3315}}
+@media print{nav{display:none}body{color:black}h2,h3,.part-title{break-after:avoid}.q:not(.cell){break-inside:avoid}}
+</style>
+<nav><select aria-label="בחירת מבחן" id="test"></select><label><input type="checkbox" id="answers">לכלול מפתח תשובות בסוף</label><button id="print">הדפסה או שמירה כ־PDF</button></nav>
+<main id="paper"></main>
+<script src="quiz/tests-data.js"></script>
+<script>
+const menu=document.getElementById('test'),answers=document.getElementById('answers'),paper=document.getElementById('paper');
+for(const t of window.SHLAV_TESTS)menu.add(new Option(t.title,t.id));
+menu.value=new URLSearchParams(location.search).get('test')||'g6t1';if(menu.selectedIndex<0)menu.selectedIndex=0;
+function render(){
+ const t=window.SHLAV_TESTS[menu.selectedIndex];document.title=t.title;paper.innerHTML=t.html;
+ if(!answers.checked)paper.querySelectorAll('.answers').forEach(el=>el.remove());
+ const tail=paper.lastElementChild;if(tail?.matches('.page-break'))tail.remove();
+}
+menu.onchange=answers.onchange=render;document.getElementById('print').onclick=()=>window.print();render();
+</script></html>

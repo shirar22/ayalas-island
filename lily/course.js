@@ -30,7 +30,44 @@ function check(t,value){
  if(t.type==='pickpets')return JSON.stringify(value.slice().sort())===JSON.stringify(t.correct.slice().sort());
  const v=pair(value),answer=pair(t.a);
  if(answer&&v)return v[0]*answer[1]===answer[0]*v[1];
- return [t.a,...(t.also||[])].some(a=>normalize(a)===normalize(value));
+ if([t.a,...(t.also||[])].some(a=>normalize(a)===normalize(value)))return true;
+ if(t.choices||!t.reading||t.lang!=='en')return false;
+ const ans=normalize(t.a),v1=normalize(value),question=normalize(t.ask);
+ const accepted={
+   'who finds the cat':['maya finds the cat','maya finds a small cat','maya finds a small cat near the gate','maya does'],
+   'where is the cat':['the cat is near the gate','it is near the gate'],
+   'what does maya bring':['she brings a blanket','maya brings a blanket','she brings it a blanket'],
+   'who does she call':['she calls dad','she calls her dad','her dad'],
+   'when do they visit the park':['on friday','they visit the park on friday'],
+   'who rides a bike':['ben rides a bike','ben does'],
+   'where does lia read':['lia reads under a tree','she reads under a tree'],
+   'when do they go home':['they go home at noon'],
+   'who has the box':['dan has the box','dan does','dan has a red box'],
+   'what color is it':['it is red',"it's red",'the box is red'],
+   'what is inside':['a toy train is inside','there is a toy train inside','a toy train is inside the box'],
+   'who gets the gift':['ella gets the gift','his sister','his sister ella'],
+   'what is missing':['a key is missing','the key'],
+   'where does tom look first':['in his bag','tom looks in his bag','he looks in his bag first'],
+   'who sits on a mat':["tom's dog",'his dog sits on a mat','the dog'],
+   'where is the key':['the key is under the mat','it is under the mat'],
+   'what did the class plan':['the class planned a picnic','they planned a picnic'],
+   'why did they move':['because it was raining','it was raining','because of the rain','because it began to rain','they moved because it was raining'],
+   'where did they eat':['in the library','they ate in the library','between the shelves','they ate lunch between the shelves'],
+   'what did they move':['they moved the blankets'],
+   'who heard a noise':['nina heard a noise','nina heard a noise outside'],
+   'what was in the bowl':['there was water in the bowl','water was in the bowl'],
+   'where was the bowl':['the bowl was by the door','it was by the door'],
+   'what did she see in the morning':['tiny wet paw prints','she saw tiny wet paw prints','she saw paw prints'],
+   'who wanted to arrive early':['leo wanted to arrive early'],
+   'what was closed':['the bridge was closed'],
+   'which road did he take':['he took the long road','leo took the long road'],
+   'when did he arrive':['he arrived after the bell','after the bell rang'],
+   'how many plants were there':['two plants','there were two plants','2 plants'],
+   'what did both get equally':['the same amount of water','both got the same amount of water'],
+   'where was the greener plant':['it was near the window','by the window'],
+   'how long did the test last':['one week','7 days','seven days','it lasted a week']
+ };
+ return Object.hasOwn(accepted,question)&&accepted[question].includes(v1)&&normalize(t.reading).includes(ans.split(' ').at(-1));
 }
 const bar=(n,d)=>({kind:'bar',n,d});
 const total=(n,d)=>q('לכמה חלקים שווים חילקנו את הפס?',d,'ספרי את כל החלקים, גם את הלבנים.','יש '+d+' חלקים שווים. המספר הזה נקרא מכנה.',{pic:bar(n,d),tag:'מכנה'});
@@ -82,7 +119,7 @@ function mathTopic(key){
  }[key];
  return data[0].split('|').map((name,j)=>block(name,data[1].split('|')[j],sequence(5,i=>{
  const a=R(4,9)+i,b=R(2,5),c=i+2,t=a*b,p=t+c,u=(i+2)*20;
- if(key==='stories')return q(['כמה בלונים יש בסך הכול?','כמה מדבקות תקבל כל ילדה?','כמה קערות נשארו במחסן?','כמה ספרים יהיו על כל מדף?'][j],[t,a,c,a][j],['יש כמה חבילות זהות.','חלקי את הכמות במספר הילדות.','כמה קערות הונחו בחדרים?','כמה ספרים נשארו אחרי ההשאלה?'][j],['כפלנו חבילות בבלונים.','חילקנו לקבוצות שוות.','הונחו '+t+' קערות מתוך '+p+'.','נשארו '+t+' ספרים לחלוקה.'][j],{reading:[a+' חבילות. בכל אחת '+b+' בלונים.',t+' מדבקות מחולקות שווה בשווה בין '+b+' ילדות.','במחסן היו '+p+' קערות. ב־'+b+' חדרים הונחו '+a+' קערות בכל חדר.','מתוך '+p+' ספרים הושאלו '+c+'. את השאר חילקו שווה בשווה בין '+b+' מדפים.'][j]});
+ if(key==='stories')return q(['כמה בלונים יש בסך הכול?','כמה מדבקות תקבל כל ילדה?','כמה קערות נשארו במחסן?','כמה ספרים יהיו על כל מדף?'][j],[t,a,c,a][j],['יש כמה חבילות זהות.','חלקי את הכמות במספר הילדות.','כמה קערות הונחו בחדרים?','כמה ספרים נשארו אחרי ההשאלה?'][j],['כפלנו חבילות בבלונים.','חילקנו לקבוצות שוות.','הונחו '+t+' קערות מתוך '+p+'.','נשארו '+t+' ספרים לחלוקה.'][j],{scaffold:{j,a,b,c,t,p},reading:[a+' חבילות. בכל אחת '+b+' בלונים.',t+' מדבקות מחולקות שווה בשווה בין '+b+' ילדות.','במחסן היו '+p+' קערות. ב־'+b+' חדרים הונחו '+a+' קערות בכל חדר.','מתוך '+p+' ספרים הושאלו '+c+'. את השאר חילקו שווה בשווה בין '+b+' מדפים.'][j]});
  if(key==='percent')return q(['כמה אחוזים מהמשבצות צבועים? כתבי מספר.','כמה הם 10% מ־'+u+'?','כמה הם 5% מ־'+u+'?','מה המחיר אחרי הנחה של 15%?'][j],[a,u/10,u/20,u*85/100][j],data[1].split('|')[j],['המכנה הוא מאה, לכן מספר הצבועות הוא מספר האחוזים.','חילקנו את '+u+' בעשר.','עשירית היא '+u/10+'. לוקחים חצי ממנה.','ההנחה היא '+u/10+' ועוד '+u/20+' שקלים. מחסירים אותה מ־'+u+'.'][j],{reading:j===3?'צעצוע עולה '+u+' שקלים.':'',pic:j===0?{kind:'grid',n:a}:null});
  if(key==='rectangle')return q(['מה היקף המלבן בס״מ?','מה השטח בסמ״ר?','מה אורך הצלע השנייה בס״מ?',i%2?'כמה מטרים של גדר דרושים?':'כמה מ״ר של דשא דרושים?'][j],[2*(a+b),t,a,i%2?2*(a+b):t][j],data[1].split('|')[j],j===2?'חילקנו את השטח ב־'+b+'.':j===0||j===3&&i%2?'פעמיים סכום האורך והרוחב.':'מכפילים את שתי המידות.',{reading:j===2?'שטח המלבן '+t+' סמ״ר. רוחבו '+b+' ס״מ.':j===3?'גינה מלבנית באורך '+a+' מטר וברוחב '+b+' מטר.':'אורך המלבן '+a+' ס״מ ורוחבו '+b+' ס״מ.'});
  if(key==='box')return q(['כמה קוביות בשכבה?','כמה שכבות בתיבה?','מה הנפח בסמ״ק?','מה הגובה בס״מ?'][j],[t,c,t*c,c][j],data[1].split('|')[j],['כפלנו שורות בעמודות.','חילקנו '+t*c+' ב־'+t+'.','שטח הבסיס '+t+' סמ״ר ויש '+c+' שכבות.','שטח הבסיס '+t+' סמ״ר. מחלקים בו את הנפח.'][j],{reading:[a+' שורות של '+b+' קוביות.',t*c+' קוביות. בכל שכבה '+t+'.','אורך '+a+' ס״מ, רוחב '+b+' ס״מ וגובה '+c+' ס״מ.','נפח '+t*c+' סמ״ק. מידות הבסיס '+a+' על '+b+' ס״מ.'][j]});
@@ -127,7 +164,7 @@ function english(key){
   const words=test.split('|');
   return block(title,'קראי פעם אחת בשביל הסיפור. אחר כך חזרי לשורה שמוכיחה את התשובה. עני במילים ספורות באנגלית.',sequence(4,i=>{
    let a=words[2*i+1],token=a.split(' ').at(-1);
-   const line=reading.split('. ').find(s=>s.toLowerCase().includes(token.toLowerCase()))||reading;
+   const line=reading.split('. ').find(s=>s.toLowerCase().includes(a.toLowerCase()))||reading;
    return q(words[i*2],a,'חפשי את המשפט שמדבר על '+(/who/i.test(words[i*2])?'דמות.':/where/i.test(words[i*2])?'מקום.':'הפרט הזה.'),'הרמז בטקסט נמצא במשפט ״'+line+'״.',{reading,lang:'en',short:true,also:[a.replace(/^(the |a |at |near |in |under |by |after |his )/i,''),...({'rain':['because it rained','it began to rain','it rained'],'two':['2'],'a week':['one week','7 days'],'Friday':['on Friday'],'paw prints':['tiny wet paw prints'],'his dog':['the dog'],'near the window':['the window'],'under the mat':['the mat']}[a]||[])]});
   }));
  });
@@ -242,18 +279,45 @@ function make(id){
  if(!full)throw Error('Unknown topic');
  let blocks=stories[id]||grammar[id]||lex[id]?english(id):science[id]?sci(id):map.gift6.some(e=>e[0]===id)?gifted(id):mathTopic(id);
  if(blocks.length===1){
-   const z=blocks[0]; blocks=['היכרות','תרגול','עוד צעד','אתגר'].map((n,i)=>block(n,z.teach,z.qs.slice(i*3,i*3+3)));
+   const z=blocks[0]; blocks=['היכרות','תרגול','עוד צעד','אתגר'].map((n,i)=>block(z.title+' · '+n,z.teach,z.qs.slice(i*3,i*3+3)));
  }
  return {id,title:full[1],blocks};
 }
 function custom(raw){
- const pack=JSON.parse(raw.trim().replace(/^~~~json|~~~$/g,''));
- const str=(s,n=220)=>{if(typeof s!=='string'||!s.trim()||s.length>n)throw Error('התקבלה טיוטה חלקית. נסי למקד את הנושא ולבנות שוב.');return s.trim()};
- if(!Array.isArray(pack.blocks)||pack.blocks.length<2||pack.blocks.length>6)throw Error('לא נוצר שיעור שלם. נסי נושא ממוקד יותר.');
- return {id:'custom-'+Date.now(),title:str(pack.title,80),blocks:pack.blocks.map(b=>{
- if(!Array.isArray(b.qs)||b.qs.length<2||b.qs.length>8)throw Error('חסרות שאלות בשיעור. נסי ליצור אותו שוב.');
- return block(str(b.title,72),str(b.teach,500),b.qs.map(t=>q(str(t.ask),str(String(t.a??''),125),str(t.hint),str(t.why,350),{short:true})));
- })};
+ const clean=(x,n=380)=>['string','number'].includes(typeof x)?String(x).trim().slice(0,n):'';
+ let pack=raw;
+ if(typeof raw==='string'){
+  const s=raw.replace(/^\s*(?:\x60{3}|~~~)(?:json)?\s*/i,'').replace(/(?:\x60{3}|~~~)\s*$/,'').trim();
+  try{pack=JSON.parse(s)}
+  catch{
+    // Keep complete question objects when generation stopped mid-packet.
+    const fragments=s.match(/\{(?:[^{}"\\]|\\.|"(?:[^"\\]|\\.)*")*\}/g)||[];
+    pack={qs:fragments.flatMap(piece=>{try{return [JSON.parse(piece)]}catch{return []}})};
+  }
+ }
+ const list=x=>Array.isArray(x)?x:x&&typeof x==='object'?[x]:[];
+ const title=clean(pack?.title||pack?.topic,100);
+ const rawBlocks=Array.isArray(pack)?(pack.some(x=>x?.qs||x?.questions)?pack:[{qs:pack}]):list(pack?.blocks??pack?.sections??pack?.steps??pack);
+ const blocks=[],seen=new Set();
+ for(const b of rawBlocks){
+  if(!b)continue;
+  const qs=[];
+  for(const t of list(b.qs??b.questions??b.exercises??(b.ask?b:null))){
+   if(!t)continue;
+   let ask=clean(t.ask||t.question||t.prompt||t['שאלה'],500),a=clean(t.a??t.answer??t.correct_answer??t.correctAnswer??t['תשובה'],150);
+   if(!ask||!a||/^(?:תשובה|פתרון|answer|undefined|null|\.{2,}|\?)$/i.test(a)||ask==='שאלה'||seen.has(normalize(ask)))continue;
+   const why=clean(t.why||t.explanation||t.solution||t['הסבר']);
+   const hint=clean(t.hint||t.clue||t['רמז']);
+   seen.add(normalize(ask));
+   qs.push(q(ask,a,hint&&normalize(hint)!==normalize(a)?hint:'חפשי את הנתון המרכזי בשאלה וחזרי להסבר שבתחילת החלק.',why||'נחזור להסבר ונבדוק איך הוא קשור לתשובה.',{short:true}));
+  }
+  if(qs.length){
+   const name=clean(b.title||b.topic||title,100)||'תרגול קצר';
+   blocks.push(block(name,clean(b.teach||b.explanation||b.intro||b.summary,800)||'ניזכר במה שלמדנו על '+name+' ונתקדם שאלה אחת בכל פעם.',qs));
+  }
+ }
+ if(!blocks.length)throw Error('לא נמצאה תשובה ברורה שאפשר לבדוק. אפשר לצרף עוד משפט מהמחברת.');
+ return {id:'custom-'+Date.now(),title:title||blocks[0].title,blocks};
 }
 return {subjects,map,make,check,custom,shuffle,normalize};
 })();

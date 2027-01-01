@@ -7,7 +7,7 @@
 <meta name="description" content="פתרון מבחני התרגול למחוננים (כיתה ב' שלב א' ושלב ב', כיתה ג' שלב ב', כיתה ו' – מבחן הקבלה לחטיבה) ישירות בדפדפן, עם בדיקה אוטומטית, הסברים וטריקים. בלי שרת – הכול נשאר במכשיר.">
 <meta name="theme-color" content="#FFF9F0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15131A" media="(prefers-color-scheme: dark)">
-<title>מבחן אונליין – מחוננים</title>
+<title>תרגול מחוננים לכיתה ו׳</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235B3FD9'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='Arial'%3E%D7%90%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="quiz/quiz.css">
 </head>
 <body>
-<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:#295848;color:#fff;font-family:inherit;position:sticky;top:0;z-index:9999;direction:rtl;">
+<div style="display:flex;align-items:center;justify-content:center;gap:16px;padding:10px 14px 10px 146px;flex-wrap:wrap;background:#295848;color:#fff;font-family:inherit;position:relative;top:0;z-index:9999;direction:rtl;">
   <strong style="font-size:15px;">🧠 8 מבחני מחוננים לכיתה ו׳ (480 שאלות) · מצב לימוד ומצב מבחן</strong>
   <button type="button" id="g6BackLily" style="border:0;border-radius:999px;padding:6px 14px;background:#fbf8f0;color:#295848;font-weight:800;font-size:14px;cursor:pointer;">← חזרה ללילי</button>
 </div>
@@ -24,32 +24,24 @@
 document.addEventListener('DOMContentLoaded',()=>{
   const b=document.getElementById('g6BackLily');
   if(b) b.addEventListener('click',()=>{
-    if(window.parent && window.parent!==window){ window.parent.postMessage({lilyG6Close:true},'*'); }
+    if(window.parent && window.parent!==window){ window.parent.postMessage({lilyG6Close:true},location.origin); }
     else { location.href='../index.html'; }
   });
   if(!location.hash || location.hash==='#'){ location.hash='#track-g6'; }
 });
 </script>
-<header class="topbar">
-  <div class="topbar-in">
-    <a class="brand" href="./">→ מבחני תרגול למחוננים</a>
-    <nav class="chips" aria-label="מבחנים לפי כיתה">
-      <a class="chip" href="#track-g2a" data-track="g2a" data-t="g2a">ב' · א'</a><a class="chip" href="#track-g2b" data-track="g2b" data-t="g2b">ב' · ב'</a><a class="chip" href="#track-g3b" data-track="g3b" data-t="g3b">כיתה ג'</a><a class="chip" href="#track-g6" data-track="g6" data-t="g6">כיתה ו'</a>
-    </nav>
-  </div>
-</header>
 <div class="wrap">
 
   <section id="picker">
     <div class="top">
-      <h1>מבחן אונליין – מחוננים</h1>
+      <h1>תרגול מחוננים לכיתה ו׳</h1>
       <p class="lead">בוחרים מבחן ועונים על המסך. כל מבחן נפתח ב<b>מצב לימוד</b>: אחרי כל תשובה מופיע הסבר – למה היא נכונה, או מה התשובה הנכונה ולמה. ב<b>מצב מבחן</b> יש שעון, והבדיקה וההסברים בסוף.</p>
     </div>
     <a class="resume-link" href="#" hidden></a>
-    <p id="all-tests" hidden><a href="#">כל המבחנים (כל הכיתות והשלבים)</a></p>
+    <p id="all-tests" hidden><a href="#">כל המבחנים לכיתה ו׳</a></p>
     <ul id="test-list"></ul>
-    <p class="note">הכול קורה בדפדפן: התשובות לא נשלחות לשום מקום, ונשמרות רק במכשיר הזה כדי שאפשר יהיה להמשיך אחר כך.
-      <a href="./">חזרה לדף הראשי והקבצים להדפסה</a></p>
+    <p class="note">התשובות נשמרות בדפדפן הזה להמשך. בסיום תוצאות לפי פרקים יופיעו בדוח של לילי.
+      <a href="print.html" target="_blank" rel="noopener">הדפסת מבחן או שמירה כקובץ PDF</a></p>
   </section>
 
   <section id="runner" hidden>
@@ -61,8 +53,8 @@ document.addEventListener('DOMContentLoaded',()=>{
         <details class="menu">
           <summary aria-label="עוד פעולות">⋯</summary>
           <div class="menu-pop">
-            <label class="instant"><input type="checkbox" id="instant"> בדיקה מיד אחרי כל תשובה</label>
-            <a id="pdf-link" href="#">PDF להדפסה</a>
+            <label style="display:none" class="instant"><input type="checkbox" id="instant"> בדיקה מיד אחרי כל תשובה</label>
+            <a id="pdf-link" target="_blank" rel="noopener" href="print.html">הדפסת מבחן ריק</a>
             <button id="restart" type="button">התחלה מחדש</button>
           </div>
         </details>
@@ -83,6 +75,6 @@ document.addEventListener('DOMContentLoaded',()=>{
 </div>
 <script src="quiz/tests-data.js"></script>
 <script src="quiz/grading.js"></script>
-<script src="quiz/quiz.js"></script>
+<script src="quiz/quiz.js?v=45"></script>
 </body>
 </html>

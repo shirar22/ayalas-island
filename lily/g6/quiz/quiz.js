@@ -99,7 +99,7 @@
     });
     ui.resume.hidden = !resume;
     if (resume) { ui.resume.href = '#test-' + resume.t.id; ui.resume.textContent = 'להמשיך: ' + G.testLabel(resume.t.id) + ' ←'; }
-    ui.all.hidden = !onlyTrack;
+    ui.all.hidden = true;
     document.querySelectorAll('.chips a[data-track]').forEach((a) => {
       if (a.dataset.track === onlyTrack) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
     });
@@ -213,7 +213,9 @@
     ui.submit.textContent = 'סיום ובדיקה';
     document.body.classList.add('running');
     document.body.dataset.t = trackOf(test).key;
-    ui.pdf.href = test.pdf;
+    ui.pdf.href = 'print.html?test='+encodeURIComponent(test.id);
+    ui.instant.checked=false;
+    ui.instant.disabled=true;
     ui.summary.hidden = true;
     ui.summary.innerHTML = '';
     ui.paper.classList.remove('only-wrong');
@@ -269,7 +271,7 @@
     if (persist) {
       save();
       updateProgress();
-      if ((ui.instant.checked || item.learn) && !current.submitted) showFeedback(item);
+      if ((current.mode===MODE_LEARN && item.learn) && !current.submitted) showFeedback(item);
     }
   }
 
@@ -404,6 +406,10 @@
     ui.summary.hidden = false;
     ui.submit.textContent = 'לתוצאה ↑';
     ui.submit2.hidden = true;
+    if(persist && window.parent!==window){
+      const lilyExam={id:current.test.id+'-'+current.startedAt,date:Date.now(),title:'מחוננים · מבחן '+G.parseTestId(current.test.id).num,learn:current.mode===MODE_LEARN,right:total,total:current.items.length,parts:parts.map(([k,v])=>[fullPart(k),...v])};
+      window.parent.postMessage({lilyExam},location.origin);
+    }
     if (persist) { save(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   }
 
